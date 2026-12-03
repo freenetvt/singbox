@@ -561,10 +561,6 @@
     {
       "type": "block",
       "tag": "BLOCK"
-    },
-    {
-      "type": "dns",
-      "tag": "dns-out"
     }
   ],
   "route": {
@@ -574,7 +570,7 @@
       },
       {
         "protocol": "dns",
-        "outbound": "dns-out"
+        "action": "hijack-dns"
       },
       {
         "ip_is_private": true,
