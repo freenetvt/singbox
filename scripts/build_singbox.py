@@ -11,6 +11,13 @@ PROXIES_JSON_PATH = DATA_DIR / "proxies.json"
 STRUCTURE_JSON_PATH = BASE_DIR / "structure.json"
 OUTPUT_JSON_PATH = BASE_DIR / "dist" / "singbox_config.json"
 
+BRAND_TAG = "@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏"
+GROUP_TAG = "@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙈"
+
+URLTEST_URL = "http://cp.cloudflare.com/generate_204"
+URLTEST_INTERVAL = "5m0s"
+URLTEST_TOLERANCE = 120
+
 IPV4_RE = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
 DOMAIN_RE = re.compile(r"\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b")
 PORT_SUFFIX_RE = re.compile(r"[:\s|]+(\d{2,5})\s*$")
@@ -595,7 +602,7 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> tuple[list[dict], int, in
     for txt_path in sorted(data_dir.glob("*.txt")):
         content = _expand_b64_if_needed(txt_path.read_text(encoding="utf-8"))
         for idx, line in enumerate(content.splitlines(), start=1):
-            parsed = parse_any_line(line, f"{txt_path.stem}-{idx}")
+            parsed = parse_any_line(line, f"{BRAND_TAG}-{idx}")
             if parsed:
                 proxies.append(parsed)
                 if txt_path.name == "http_proxies.txt" or parsed.get("type") == "http":
@@ -608,14 +615,14 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> tuple[list[dict], int, in
 
 def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
     seen_tags: set[str] = set()
-    reserved = {"انتخابگر دستی", "@SiNAVM", "direct", "DIRECT", "BLOCK"}
+    reserved = {"انتخابگر دستی", BRAND_TAG, GROUP_TAG, "direct", "DIRECT", "BLOCK"}
     unique_proxies: list[dict] = []
 
     for idx, item in enumerate(proxies, start=1):
         outbound = dict(item)
-        base_tag = str(outbound.get("tag") or f"Node-{idx}").strip()
+        base_tag = str(outbound.get("tag") or f"{BRAND_TAG}-{idx}").strip()
         if not base_tag or base_tag in reserved:
-            base_tag = f"Node-{idx}"
+            base_tag = f"{BRAND_TAG}-{idx}"
 
         tag = base_tag
         counter = 2
@@ -641,10 +648,10 @@ def default_structure() -> dict:
                     "server": "1.1.1.1",
                     "server_port": 443,
                     "path": "/dns-query",
-                    "detour": "انتخابگر دستی",
+                    "detour": BRAND_TAG,
                 },
                 {"type": "udp", "tag": "dns_direct", "server": "8.8.8.8"},
-                {"type": "tls", "tag": "dns_google", "server": "8.8.8.8", "detour": "انتخابگر دستی"},
+                {"type": "tls", "tag": "dns_google", "server": "8.8.8.8", "detour": BRAND_TAG},
             ],
             "final": "dns_proxy",
             "strategy": "ipv4_only",
@@ -667,14 +674,18 @@ def default_structure() -> dict:
             },
         ],
         "outbounds": [
-            {"type": "selector", "tag": "انتخابگر دستی", "outbounds": ["@SiNAVM"]},
             {
                 "type": "urltest",
-                "tag": "@SiNAVM",
+                "tag": BRAND_TAG,
                 "outbounds": [],
-                "url": "http://www.gstatic.com/generate_204",
-                "interval": "3m0s",
-                "tolerance": 1,
+                "url": URLTEST_URL,
+                "interval": URLTEST_INTERVAL,
+                "tolerance": URLTEST_TOLERANCE,
+            },
+            {
+                "type": "selector",
+                "tag": GROUP_TAG,
+                "outbounds": [BRAND_TAG],
             },
             {"type": "direct", "tag": "direct"},
         ],
@@ -683,10 +694,11 @@ def default_structure() -> dict:
                 {"action": "sniff"},
                 {"type": "logical", "mode": "or", "rules": [{"protocol": "dns"}, {"port": 53}], "action": "hijack-dns"},
                 {"inbound": "tun-in", "action": "resolve", "strategy": "ipv4_only"},
-                {"clash_mode": "@sinavmbot خرید", "action": "route", "outbound": "انتخابگر دستی"},
+                {"clash_mode": GROUP_TAG, "action": "route", "outbound": GROUP_TAG},
+                {"clash_mode": BRAND_TAG, "action": "route", "outbound": BRAND_TAG},
                 {"network": "tcp", "port": 853, "action": "reject"},
                 {"network": "udp", "port": 443, "action": "reject"},
-                {"ip_cidr": "10.10.34.0/24", "action": "route", "outbound": "انتخابگر دستی"},
+                {"ip_cidr": "10.10.34.0/24", "action": "route", "outbound": BRAND_TAG},
                 {"protocol": "stun", "action": "reject"},
                 {
                     "source_ip_cidr": ["224.0.0.0/3", "ff00::/8"],
@@ -694,15 +706,15 @@ def default_structure() -> dict:
                     "action": "reject",
                 },
             ],
-            "final": "انتخابگر دستی",
+            "final": BRAND_TAG,
             "auto_detect_interface": True,
             "default_domain_resolver": "dns_direct",
         },
         "experimental": {
-            "cache_file": {"enabled": True, "path": "cache.db", "cache_id": "sinavm", "store_fakeip": True, "store_dns": True},
+            "cache_file": {"enabled": True, "path": "cache.db", "cache_id": "freenetvt", "store_fakeip": True, "store_dns": True},
             "clash_api": {
                 "external_controller": "127.0.0.1:9090",
-                "default_mode": "@SiNAVM",
+                "default_mode": BRAND_TAG,
                 "access_control_allow_origin": "https://yacd.metacubex.one",
                 "access_control_allow_private_network": True,
             },
@@ -716,35 +728,32 @@ def build_config(proxies: list[dict]) -> dict:
     else:
         structure = default_structure()
 
-    outbounds_base = structure.get("outbounds") if isinstance(structure.get("outbounds"), list) else []
-    selector = dict(outbounds_base[0]) if len(outbounds_base) >= 1 and isinstance(outbounds_base[0], dict) else {
-        "type": "selector",
-        "tag": "انتخابگر دستی",
-        "outbounds": [],
-    }
-    urltest = dict(outbounds_base[1]) if len(outbounds_base) >= 2 and isinstance(outbounds_base[1], dict) else {
-        "type": "urltest",
-        "tag": "@SiNAVM",
-        "outbounds": [],
-        "url": "http://www.gstatic.com/generate_204",
-        "interval": "3m0s",
-        "tolerance": 1,
-    }
-
     proxy_tags = [p["tag"] for p in proxies]
-    urltest_tag = str(urltest.get("tag") or "@SiNAVM")
-    urltest["outbounds"] = proxy_tags if proxy_tags else ["direct"]
 
-    selector_outbounds: list[str] = [urltest_tag]
-    if proxy_tags:
-        selector_outbounds.extend(proxy_tags)
-    selector["outbounds"] = list(dict.fromkeys(selector_outbounds))
+    top_urltest = {
+        "type": "urltest",
+        "tag": BRAND_TAG,
+        "outbounds": proxy_tags if proxy_tags else ["direct"],
+        "url": URLTEST_URL,
+        "interval": URLTEST_INTERVAL,
+        "tolerance": URLTEST_TOLERANCE,
+    }
 
-    tail = [item for item in outbounds_base[2:] if isinstance(item, dict)]
-    if not any(item.get("type") == "direct" for item in tail):
-        tail.append({"type": "direct", "tag": "direct"})
+    second_selector = {
+        "type": "selector",
+        "tag": GROUP_TAG,
+        "outbounds": list(dict.fromkeys([BRAND_TAG, *proxy_tags])) if proxy_tags else [BRAND_TAG, "direct"],
+    }
 
-    structure["outbounds"] = [selector, urltest, *proxies, *tail]
+    outbounds_base = structure.get("outbounds") if isinstance(structure.get("outbounds"), list) else []
+    tail = [
+        item
+        for item in outbounds_base
+        if isinstance(item, dict) and item.get("tag") not in {BRAND_TAG, GROUP_TAG, "direct"}
+    ]
+    tail.append({"type": "direct", "tag": "direct"})
+
+    structure["outbounds"] = [top_urltest, second_selector, *proxies, *tail]
     return structure
 
 
