@@ -562,8 +562,12 @@ def build_config(proxies: list[dict]) -> dict:
                     "ip_is_private": True,
                     "outbound": "DIRECT",
                 },
+                {
+                    "domain_suffix": [".ir"],
+                    "outbound": "DIRECT",
+                },
             ],
-            "final": "PROXY",
+            "final": "GLOBAL",
             "auto_detect_interface": True,
         },
     }
