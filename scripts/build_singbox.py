@@ -333,7 +333,7 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
         }
         return attach_auth(outbound, username, password)
 
-    if line.startswith("http://"):
+    if line.startswith(("http://", "https://")):
         parsed = urlparse(line)
         if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
             return None
@@ -423,7 +423,7 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> list[dict]:
 
 def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
     seen_tags: set[str] = set()
-    reserved = {"PROXY", "AUTO", "DIRECT", "BLOCK"}
+    reserved = {"PROXY", "GLOBAL", "AUTO", "DIRECT", "BLOCK"}
     unique_proxies: list[dict] = []
 
     for idx, item in enumerate(proxies, start=1):
@@ -448,22 +448,46 @@ def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
 def build_config(proxies: list[dict]) -> dict:
     proxy_tags = [p["tag"] for p in proxies]
     selector_members = (["AUTO"] + proxy_tags + ["DIRECT"]) if proxy_tags else ["DIRECT"]
+    global_members = (["PROXY", "AUTO"] + proxy_tags + ["DIRECT"]) if proxy_tags else ["DIRECT"]
     urltest_members = proxy_tags if proxy_tags else ["DIRECT"]
 
     inbounds: list[dict] = [
         {
             "type": "tun",
             "tag": "tun-in",
-            "interface_name": "singbox-tun",
-            "address": ["172.19.0.1/30"],
+            "address": [
+                "172.19.0.1/30",
+                "fdfe:dcba:9876::1/126",
+            ],
             "auto_route": True,
             "strict_route": True,
+            "stack": "mixed",
+            "platform": {
+                "http_proxy": {
+                    "server": "127.0.0.1",
+                    "server_port": 20219,
+                }
+            },
         },
         {
             "type": "mixed",
             "tag": "mixed-in",
             "listen": "127.0.0.1",
-            "listen_port": 2080,
+            "listen_port": 20219,
+            "udp_fragment": False,
+        },
+        {
+            "type": "socks",
+            "tag": "socks-in",
+            "listen": "127.0.0.1",
+            "listen_port": 20220,
+            "udp_fragment": False,
+        },
+        {
+            "type": "http",
+            "tag": "http-in",
+            "listen": "127.0.0.1",
+            "listen_port": 20221,
         },
     ]
 
@@ -473,6 +497,12 @@ def build_config(proxies: list[dict]) -> dict:
             "tag": "PROXY",
             "outbounds": selector_members,
             "default": "AUTO" if proxy_tags else "DIRECT",
+        },
+        {
+            "type": "selector",
+            "tag": "GLOBAL",
+            "outbounds": global_members,
+            "default": "PROXY" if proxy_tags else "DIRECT",
         },
         {
             "type": "urltest",
@@ -519,6 +549,7 @@ def build_config(proxies: list[dict]) -> dict:
         "inbounds": inbounds,
         "outbounds": outbounds,
         "route": {
+            "default_domain_resolver": "local-dns",
             "rules": [
                 {
                     "action": "sniff",
