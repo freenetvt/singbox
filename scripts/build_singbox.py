@@ -120,7 +120,6 @@ def parse_ss_link(line: str, fallback_tag: str) -> dict | None:
         if unquote(frag).strip():
             tag = unquote(frag).strip()
 
-    # فرمت SIP002: method:password@host:port
     if "@" in body:
         userinfo, hostport = body.rsplit("@", 1)
         if ":" not in userinfo:
@@ -150,7 +149,6 @@ def parse_ss_link(line: str, fallback_tag: str) -> dict | None:
             "password": unquote(password).strip(),
         }
 
-    # فرمت قدیمی base64: base64(method:password@host:port)
     try:
         decoded = _b64_decode(body)
         if "@" in decoded and ":" in decoded:
@@ -452,6 +450,25 @@ def build_config(proxies: list[dict]) -> dict:
     selector_members = (["AUTO"] + proxy_tags + ["DIRECT"]) if proxy_tags else ["DIRECT"]
     urltest_members = proxy_tags if proxy_tags else ["DIRECT"]
 
+    inbounds: list[dict] = [
+        {
+            "type": "tun",
+            "tag": "tun-in",
+            "interface_name": "singbox-tun",
+            "inet4_address": "172.19.0.1/30",
+            "auto_route": True,
+            "strict_route": True,
+            "sniff": True,
+        },
+        {
+            "type": "mixed",
+            "tag": "mixed-in",
+            "listen": "127.0.0.1",
+            "listen_port": 2080,
+            "sniff": True,
+        },
+    ]
+
     outbounds: list[dict] = [
         {
             "type": "selector",
@@ -476,15 +493,47 @@ def build_config(proxies: list[dict]) -> dict:
             "type": "block",
             "tag": "BLOCK",
         },
+        {
+            "type": "dns",
+            "tag": "dns-out",
+        },
     ]
 
     return {
         "log": {
             "level": "info",
         },
+        "dns": {
+            "servers": [
+                {
+                    "tag": "remote-dns",
+                    "address": "https://8.8.8.8/dns-query",
+                    "detour": "PROXY",
+                },
+                {
+                    "tag": "local-dns",
+                    "address": "223.5.5.5",
+                    "detour": "DIRECT",
+                },
+            ],
+            "final": "remote-dns",
+            "strategy": "prefer_ipv4",
+        },
+        "inbounds": inbounds,
         "outbounds": outbounds,
         "route": {
+            "rules": [
+                {
+                    "protocol": "dns",
+                    "outbound": "dns-out",
+                },
+                {
+                    "ip_is_private": True,
+                    "outbound": "DIRECT",
+                },
+            ],
             "final": "PROXY",
+            "auto_detect_interface": True,
         },
     }
 
