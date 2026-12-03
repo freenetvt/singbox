@@ -423,7 +423,7 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> list[dict]:
 
 def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
     seen_tags: set[str] = set()
-    reserved = {"PROXY", "GLOBAL", "AUTO", "DIRECT", "BLOCK"}
+    reserved = {"PROXY", "AUTO", "DIRECT", "BLOCK"}
     unique_proxies: list[dict] = []
 
     for idx, item in enumerate(proxies, start=1):
@@ -448,7 +448,6 @@ def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
 def build_config(proxies: list[dict]) -> dict:
     proxy_tags = [p["tag"] for p in proxies]
     selector_members = (["AUTO"] + proxy_tags + ["DIRECT"]) if proxy_tags else ["DIRECT"]
-    global_members = (["PROXY", "AUTO"] + proxy_tags + ["DIRECT"]) if proxy_tags else ["DIRECT"]
     urltest_members = proxy_tags if proxy_tags else ["DIRECT"]
 
     inbounds: list[dict] = [
@@ -464,6 +463,7 @@ def build_config(proxies: list[dict]) -> dict:
             "stack": "mixed",
             "platform": {
                 "http_proxy": {
+                    "enabled": True,
                     "server": "127.0.0.1",
                     "server_port": 20219,
                 }
@@ -497,12 +497,6 @@ def build_config(proxies: list[dict]) -> dict:
             "tag": "PROXY",
             "outbounds": selector_members,
             "default": "AUTO" if proxy_tags else "DIRECT",
-        },
-        {
-            "type": "selector",
-            "tag": "GLOBAL",
-            "outbounds": global_members,
-            "default": "PROXY" if proxy_tags else "DIRECT",
         },
         {
             "type": "urltest",
@@ -567,8 +561,14 @@ def build_config(proxies: list[dict]) -> dict:
                     "outbound": "DIRECT",
                 },
             ],
-            "final": "GLOBAL",
+            "final": "PROXY",
             "auto_detect_interface": True,
+        },
+        "experimental": {
+            "clash_api": {
+                "external_controller": "127.0.0.1:9090",
+                "default_mode": "rule",
+            }
         },
     }
 
