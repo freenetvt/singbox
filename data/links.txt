@@ -1,0 +1,4 @@
+# سرورهای خام کانفیگ
+vless://uuid@example.com:443?encryption=none&security=reality&sni=www.cloudflare.com&fp=chrome&pbk=KEY&sid=SID&flow=xtls-rprx-vision#🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-1
+vmess://eyJhZGQiOiIxNTQuNDcuMTkuMjI1IiwicG9ydCI6IjEyNzAiLCJpZCI6IjVjMDQwZjFkLTQ1ZGItNDNiZC04ZDQ2LWU0OTUwZTQzMzczNSIsIm5ldCI6InRjcCIsInRscyI6InRscyIsInNuaSI6InhtZmhscHkuY29tIiwicHMiOiLwn4SQQEZSRUVORVRWVC0yIn0=
+ss://YWVzLTI1Ni1nY206MTIzNDU2@8.216.1.127:5555#🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-3
