@@ -11,11 +11,6 @@ PROXIES_JSON_PATH = DATA_DIR / "proxies.json"
 STRUCTURE_JSON_PATH = BASE_DIR / "structure.json"
 OUTPUT_JSON_PATH = BASE_DIR / "dist" / "singbox_config.json"
 
-IPV4_RE = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
-DOMAIN_RE = re.compile(r"\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b")
-PORT_SUFFIX_RE = re.compile(r"[:\s|]+(\d{2,5})\s*$")
-ANY_PORT_RE = re.compile(r"(?<!\d)(\d{2,5})(?!\d)")
-
 SS_ALLOWED_METHODS = {
     "chacha20-ietf-poly1305",
     "xchacha20-ietf-poly1305",
@@ -35,88 +30,8 @@ def _b64_decode(s: str) -> str:
     return base64.b64decode(s).decode("utf-8", errors="ignore")
 
 
-def _is_valid_ipv4(value: str) -> bool:
-    try:
-        return ipaddress.ip_address(value.strip()).version == 4
-    except ValueError:
-        return False
-
-
 def _is_valid_port(value: int) -> bool:
     return 1 <= value <= 65535
-
-
-def _extract_host_and_port(parts: list[str], raw_line: str) -> tuple[str | None, int | None, int | None]:
-    if len(parts) >= 2:
-        cand_host = parts[0].strip()
-        try:
-            cand_port = int(parts[1].strip())
-        except ValueError:
-            cand_port = None
-        if cand_host and (_is_valid_ipv4(cand_host) or DOMAIN_RE.fullmatch(cand_host)) and cand_port and _is_valid_port(cand_port):
-            return cand_host, cand_port, 1
-
-    host_idx: int | None = None
-    host_val: str | None = None
-
-    for idx, part in enumerate(parts):
-        m_ip = IPV4_RE.search(part)
-        if m_ip and _is_valid_ipv4(m_ip.group(0)):
-            host_idx = idx
-            host_val = m_ip.group(0)
-            break
-
-    if host_val is None:
-        for idx, part in enumerate(parts):
-            m_dom = DOMAIN_RE.search(part)
-            if m_dom:
-                host_idx = idx
-                host_val = m_dom.group(0)
-                break
-
-    if host_val is None:
-        m_ip = IPV4_RE.search(raw_line)
-        if m_ip and _is_valid_ipv4(m_ip.group(0)):
-            host_val = m_ip.group(0)
-
-    port_idx: int | None = None
-    port_val: int | None = None
-
-    for idx, part in enumerate(parts):
-        if idx == host_idx:
-            continue
-        p_str = part.strip()
-        if p_str.isdigit():
-            p_num = int(p_str)
-            if _is_valid_port(p_num):
-                port_idx = idx
-                port_val = p_num
-                break
-
-    if port_val is None:
-        for idx, part in enumerate(parts):
-            m_suf = PORT_SUFFIX_RE.search(part)
-            if m_suf:
-                p_num = int(m_suf.group(1))
-                if _is_valid_port(p_num):
-                    port_idx = idx
-                    port_val = p_num
-                    break
-
-    if port_val is None:
-        for idx, part in enumerate(parts):
-            if idx == host_idx:
-                continue
-            for m_p in ANY_PORT_RE.finditer(part):
-                p_num = int(m_p.group(1))
-                if _is_valid_port(p_num):
-                    port_idx = idx
-                    port_val = p_num
-                    break
-            if port_val is not None:
-                break
-
-    return host_val, port_val, port_idx
 
 
 def _build_tls_from_qs(qs: dict[str, list[str]], default_sni: str, force_reality: bool = False) -> dict | None:
@@ -430,62 +345,6 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
     if not line or line.startswith("#"):
         return None
 
-    def attach_auth(outbound: dict, user: str, pwd: str) -> dict:
-        clean_user = unquote(user).strip() if user else ""
-        clean_pwd = unquote(pwd).strip() if pwd else ""
-        if clean_user:
-            outbound["username"] = clean_user
-        if clean_pwd:
-            outbound["password"] = clean_pwd
-        return outbound
-
-    if "|" in line:
-        parts = [p.strip() for p in line.split("|") if p.strip()]
-        if len(parts) < 2:
-            return None
-
-        server, port, port_idx = _extract_host_and_port(parts, line)
-        if not server or not port or not _is_valid_port(port):
-            return None
-
-        remaining = [p for i, p in enumerate(parts) if p != server and i != port_idx]
-        tag = fallback_tag
-        auth_candidates: list[str] = []
-
-        for item in remaining:
-            has_non_ascii = any(ord(ch) > 127 for ch in item)
-            if has_non_ascii or "@" in item or " " in item:
-                if tag == fallback_tag:
-                    tag = unquote(item).strip()
-                else:
-                    auth_candidates.append(item)
-            else:
-                auth_candidates.append(item)
-
-        username = auth_candidates[0] if len(auth_candidates) >= 1 else ""
-        password = auth_candidates[1] if len(auth_candidates) >= 2 else ""
-
-        outbound: dict = {
-            "type": "http",
-            "tag": tag or fallback_tag,
-            "server": server,
-            "server_port": port,
-        }
-        return attach_auth(outbound, username, password)
-
-    if line.startswith(("http://", "https://")):
-        parsed = urlparse(line)
-        if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
-            return None
-        tag = unquote(parsed.fragment).strip() or fallback_tag
-        outbound = {
-            "type": "http",
-            "tag": tag,
-            "server": parsed.hostname,
-            "server_port": int(parsed.port),
-        }
-        return attach_auth(outbound, parsed.username or "", parsed.password or "")
-
     tag = fallback_tag
     core = line
     if "#" in core:
@@ -493,6 +352,40 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
         core = core.strip()
         if frag.strip():
             tag = unquote(frag.strip())
+
+    if line.startswith(("http://", "https://")):
+        parsed = urlparse(line)
+        if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
+            return None
+        outbound: dict = {
+            "type": "http",
+            "tag": tag,
+            "server": parsed.hostname,
+            "server_port": int(parsed.port),
+        }
+        if parsed.username:
+            outbound["username"] = unquote(parsed.username).strip()
+        if parsed.password:
+            outbound["password"] = unquote(parsed.password).strip()
+        return outbound
+
+    if "|" in core:
+        parts = [p.strip() for p in core.split("|") if p.strip()]
+        if len(parts) < 2:
+            return None
+        server = parts[0]
+        try:
+            port = int(parts[1])
+        except ValueError:
+            return None
+        if not server or not _is_valid_port(port):
+            return None
+        return {
+            "type": "http",
+            "tag": tag if tag != fallback_tag else (parts[2] if len(parts) >= 3 else fallback_tag),
+            "server": server,
+            "server_port": port,
+        }
 
     parts = core.split(":")
     if len(parts) < 2:
@@ -502,7 +395,7 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
         port = int(parts[1].strip())
     except ValueError:
         return None
-    if not server or not port or not _is_valid_port(port):
+    if not server or not _is_valid_port(port):
         return None
 
     outbound = {
@@ -511,9 +404,11 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
         "server": server,
         "server_port": port,
     }
-    username = parts[2] if len(parts) >= 3 else ""
-    password = parts[3] if len(parts) >= 4 else ""
-    return attach_auth(outbound, username, password)
+    if len(parts) >= 3 and parts[2].strip():
+        outbound["username"] = unquote(parts[2].strip())
+    if len(parts) >= 4 and parts[3].strip():
+        outbound["password"] = unquote(parts[3].strip())
+    return outbound
 
 
 def parse_any_line(line: str, fallback_tag: str) -> dict | None:
@@ -567,7 +462,7 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> list[dict]:
 
 def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
     seen_tags: set[str] = set()
-    reserved = {"PROXY", "AUTO", "DIRECT", "BLOCK", "انتخابگر دستی", "@SiNAVM"}
+    reserved = {"انتخابگر دستی", "@SiNAVM", "direct", "DIRECT", "BLOCK"}
     unique_proxies: list[dict] = []
 
     for idx, item in enumerate(proxies, start=1):
@@ -591,92 +486,169 @@ def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
 
 def default_structure() -> dict:
     return {
-        "log": {"level": "info"},
+        "log": {
+            "level": "panic",
+            "timestamp": True,
+        },
         "dns": {
             "servers": [
                 {
-                    "tag": "remote-dns",
                     "type": "https",
-                    "server": "8.8.8.8",
+                    "tag": "dns_proxy",
+                    "server": "1.1.1.1",
                     "server_port": 443,
-                    "detour": "PROXY",
+                    "path": "/dns-query",
+                    "detour": "انتخابگر دستی",
                 },
                 {
-                    "tag": "local-dns",
                     "type": "udp",
-                    "server": "223.5.5.5",
-                    "server_port": 53,
+                    "tag": "dns_direct",
+                    "server": "8.8.8.8",
+                },
+                {
+                    "type": "tls",
+                    "tag": "dns_google",
+                    "server": "8.8.8.8",
+                    "detour": "انتخابگر دستی",
                 },
             ],
-            "final": "remote-dns",
-            "strategy": "prefer_ipv4",
+            "final": "dns_proxy",
+            "strategy": "ipv4_only",
+            "reverse_mapping": True,
+        },
+        "ntp": {
+            "enabled": True,
+            "server": "ir.pool.ntp.org",
+            "server_port": 123,
+            "detour": "direct",
         },
         "inbounds": [
-            {
-                "type": "tun",
-                "tag": "tun-in",
-                "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
-                "auto_route": True,
-                "strict_route": True,
-                "stack": "mixed",
-                "platform": {
-                    "http_proxy": {
-                        "enabled": True,
-                        "server": "127.0.0.1",
-                        "server_port": 20219,
-                    }
-                },
-            },
             {
                 "type": "mixed",
                 "tag": "mixed-in",
                 "listen": "127.0.0.1",
-                "listen_port": 20219,
-                "udp_fragment": False,
-            },
-            {
-                "type": "socks",
-                "tag": "socks-in",
-                "listen": "127.0.0.1",
-                "listen_port": 20220,
-                "udp_fragment": False,
+                "listen_port": 20122,
+                "udp_fragment": True,
             },
             {
                 "type": "http",
                 "tag": "http-in",
                 "listen": "127.0.0.1",
-                "listen_port": 20221,
+                "listen_port": 8181,
+            },
+            {
+                "type": "socks",
+                "tag": "socks-in",
+                "listen": "127.0.0.1",
+                "listen_port": 8080,
+                "udp_fragment": True,
+            },
+            {
+                "type": "tun",
+                "tag": "tun-in",
+                "address": [
+                    "172.19.0.1/30",
+                    "fdfe:dcba:9876::1/126",
+                ],
+                "auto_route": True,
+                "strict_route": True,
+                "stack": "mixed",
+                "mtu": 1400,
+                "platform": {
+                    "http_proxy": {
+                        "enabled": False,
+                        "server": "127.0.0.1",
+                        "server_port": 20122,
+                    }
+                },
             },
         ],
         "outbounds": [
-            {"type": "selector", "tag": "PROXY", "outbounds": []},
+            {
+                "type": "selector",
+                "tag": "انتخابگر دستی",
+                "outbounds": ["@SiNAVM"],
+            },
             {
                 "type": "urltest",
-                "tag": "AUTO",
+                "tag": "@SiNAVM",
                 "outbounds": [],
-                "url": "https://www.gstatic.com/generate_204",
-                "interval": "10m",
-                "tolerance": 50,
+                "url": "http://www.gstatic.com/generate_204",
+                "interval": "3m0s",
+                "tolerance": 1,
             },
-            {"type": "direct", "tag": "DIRECT"},
-            {"type": "block", "tag": "BLOCK"},
+            {
+                "type": "direct",
+                "tag": "direct",
+            },
         ],
         "route": {
-            "default_domain_resolver": "local-dns",
             "rules": [
-                {"action": "sniff"},
-                {"protocol": "dns", "action": "hijack-dns"},
-                {"ip_is_private": True, "outbound": "DIRECT"},
-                {"domain_suffix": [".ir"], "outbound": "DIRECT"},
+                {
+                    "action": "sniff",
+                },
+                {
+                    "type": "logical",
+                    "mode": "or",
+                    "rules": [
+                        {"protocol": "dns"},
+                        {"port": 53},
+                    ],
+                    "action": "hijack-dns",
+                },
+                {
+                    "inbound": "tun-in",
+                    "action": "resolve",
+                    "strategy": "ipv4_only",
+                },
+                {
+                    "clash_mode": "@sinavmbot خرید",
+                    "action": "route",
+                    "outbound": "انتخابگر دستی",
+                },
+                {
+                    "network": "tcp",
+                    "port": 853,
+                    "action": "reject",
+                },
+                {
+                    "network": "udp",
+                    "port": 443,
+                    "action": "reject",
+                },
+                {
+                    "ip_cidr": "10.10.34.0/24",
+                    "action": "route",
+                    "outbound": "انتخابگر دستی",
+                },
+                {
+                    "protocol": "stun",
+                    "action": "reject",
+                },
+                {
+                    "source_ip_cidr": ["224.0.0.0/3", "ff00::/8"],
+                    "ip_cidr": ["224.0.0.0/3", "ff00::/8"],
+                    "action": "reject",
+                },
             ],
-            "final": "PROXY",
+            "final": "انتخابگر دستی",
             "auto_detect_interface": True,
+            "default_domain_resolver": "dns_direct",
         },
         "experimental": {
+            "cache_file": {
+                "enabled": True,
+                "path": "cache.db",
+                "cache_id": "sinavm",
+                "store_fakeip": True,
+                "store_dns": True,
+            },
             "clash_api": {
                 "external_controller": "127.0.0.1:9090",
-                "default_mode": "rule",
-            }
+                "default_mode": "@SiNAVM",
+                "access_control_allow_origin": "https://yacd.metacubex.one",
+                "access_control_allow_private_network": True,
+            },
         },
     }
 
@@ -690,32 +662,30 @@ def build_config(proxies: list[dict]) -> dict:
     outbounds_base = structure.get("outbounds") if isinstance(structure.get("outbounds"), list) else []
     selector = dict(outbounds_base[0]) if len(outbounds_base) >= 1 and isinstance(outbounds_base[0], dict) else {
         "type": "selector",
-        "tag": "PROXY",
+        "tag": "انتخابگر دستی",
         "outbounds": [],
     }
     urltest = dict(outbounds_base[1]) if len(outbounds_base) >= 2 and isinstance(outbounds_base[1], dict) else {
         "type": "urltest",
-        "tag": "AUTO",
+        "tag": "@SiNAVM",
         "outbounds": [],
-        "url": "https://www.gstatic.com/generate_204",
-        "interval": "10m",
-        "tolerance": 50,
+        "url": "http://www.gstatic.com/generate_204",
+        "interval": "3m0s",
+        "tolerance": 1,
     }
 
     proxy_tags = [p["tag"] for p in proxies]
-    urltest_tag = str(urltest.get("tag") or "AUTO")
-    urltest["outbounds"] = proxy_tags if proxy_tags else ["DIRECT"]
+    urltest_tag = str(urltest.get("tag") or "@SiNAVM")
+    urltest["outbounds"] = proxy_tags if proxy_tags else ["direct"]
 
-    selector_outbounds: list[str] = []
+    selector_outbounds: list[str] = [urltest_tag]
     if proxy_tags:
-        selector_outbounds.append(urltest_tag)
         selector_outbounds.extend(proxy_tags)
-    selector_outbounds.append("DIRECT")
     selector["outbounds"] = list(dict.fromkeys(selector_outbounds))
 
     tail = [item for item in outbounds_base[2:] if isinstance(item, dict)]
     if not any(item.get("type") == "direct" for item in tail):
-        tail.append({"type": "direct", "tag": "DIRECT"})
+        tail.append({"type": "direct", "tag": "direct"})
 
     structure["outbounds"] = [selector, urltest, *proxies, *tail]
     return structure
