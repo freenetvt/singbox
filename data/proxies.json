@@ -1,0 +1,44 @@
+[
+  {
+    "type": "http",
+    "tag": "@Freenetvt👈🏻تلگرام📺",
+    "server": "92.38.180.30",
+    "server_port": 8080,
+    "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+    "password": "Rosita212"
+  },
+  {
+    "type": "http",
+    "tag": "@Freenetvt👈🏻تلگرام🇬🇧",
+    "server": "91.240.67.12",
+    "server_port": 8080,
+    "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+    "password": "Rosita212"
+  },
+  {
+    "type": "vmess",
+    "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-1",
+    "server": "154.47.19.225",
+    "server_port": 1270,
+    "uuid": "5c040f1d-45db-43bd-8d46-e4950e433735",
+    "security": "auto",
+    "tls": {
+      "enabled": true,
+      "server_name": "xmfhlpy.com"
+    }
+  },
+  {
+    "type": "vmess",
+    "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-2",
+    "server": "170.239.86.176",
+    "server_port": 40708,
+    "uuid": "53005ac8-eed1-4e32-8183-7152e099877a",
+    "security": "auto",
+    "transport": {
+      "type": "ws",
+      "path": "/arki",
+      "max_early_data": 2048,
+      "early_data_header_name": "Sec-WebSocket-Protocol"
+    }
+  }
+]
