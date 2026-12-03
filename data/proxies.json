@@ -1,26 +1,8 @@
-{
-      "address": [
-        "172.19.0.0/30",
-        "fdfe:dcba:9876::0/126"
-      ],
-      "auto_route": true,
-      "platform": {
-        "http_proxy": {
-          "enabled": true,
-          "server": "127.0.0.1",
-          "server_port": 7890
-        }
-      },
-      "stack": "system",
-      "strict_route": true,
-      "tag": "tun-in",
-      "type": "tun"
-    },
-    {
-      "listen": "127.0.0.1",
-      "listen_port": 7890,
-      "tag": "mixed-in",
-      "type": "mixed"
-    }
-  ]
-}
+[
+  {
+    "type": "http",
+    "tag": "HTTP-JSON-1",
+    "server": "1.2.3.4",
+    "server_port": 8080
+  }
+]
