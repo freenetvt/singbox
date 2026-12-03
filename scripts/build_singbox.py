@@ -511,7 +511,6 @@ def build_config(proxies: list[dict]) -> dict:
                     "type": "udp",
                     "server": "223.5.5.5",
                     "server_port": 53,
-                    "detour": "DIRECT",
                 },
             ],
             "final": "remote-dns",
