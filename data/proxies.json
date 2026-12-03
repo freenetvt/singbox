@@ -1,0 +1,43 @@
+[
+  {
+    "type": "vmess",
+    "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-1",
+    "server": "154.47.19.225",
+    "server_port": 1270,
+    "uuid": "5c040f1d-45db-43bd-8d46-e4950e433735",
+    "security": "auto",
+    "tls": {
+      "enabled": true,
+      "server_name": "xmfhlpy.com"
+    }
+  },
+  {
+    "type": "shadowsocks",
+    "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-15",
+    "server": "47.245.167.223",
+    "server_port": 443,
+    "method": "2022-blake3-chacha20-poly1305",
+    "password": "8yO3ANWefuuGs1lRKXECQA1FEhxlWFV2ppQMcBaZo5Y="
+  },
+  {
+    "type": "vless",
+    "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-77",
+    "server": "154.36.152.216",
+    "server_port": 443,
+    "uuid": "052ad41f-7cf5-4027-b14d-c90f89e46103",
+    "flow": "xtls-rprx-vision",
+    "tls": {
+      "enabled": true,
+      "server_name": "www.cloudflare.com",
+      "utls": {
+        "enabled": true,
+        "fingerprint": "chrome"
+      },
+      "reality": {
+        "enabled": true,
+        "public_key": "dv37ircK63KvcVZwv3XJiUXvOsiP-dEsZQ3gXDdPmRs",
+        "short_id": "a3f7c2e1b9d4"
+      }
+    }
+  }
+]
