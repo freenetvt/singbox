@@ -6,12 +6,16 @@
     "servers": [
       {
         "tag": "remote-dns",
-        "address": "https://8.8.8.8/dns-query",
+        "type": "https",
+        "server": "8.8.8.8",
+        "server_port": 443,
         "detour": "PROXY"
       },
       {
         "tag": "local-dns",
-        "address": "223.5.5.5",
+        "type": "udp",
+        "server": "223.5.5.5",
+        "server_port": 53,
         "detour": "DIRECT"
       }
     ],
