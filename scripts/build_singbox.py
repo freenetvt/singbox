@@ -455,7 +455,7 @@ def build_config(proxies: list[dict]) -> dict:
             "type": "tun",
             "tag": "tun-in",
             "interface_name": "singbox-tun",
-            "inet4_address": "172.19.0.1/30",
+            "address": ["172.19.0.1/30"],
             "auto_route": True,
             "strict_route": True,
         },
