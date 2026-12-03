@@ -1,15 +1,3 @@
-import ipaddress
-import re
+http://aNr3RUwFtsDyGFPmVW3KA5vM:Rosita212@91.240.67.12:8080/#@Freenetvt👈🏻تلگرام📺
 
-IP_OR_HOST_RE = re.compile(r"^(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}$")
-
-
-def _looks_like_host(value: str) -> bool:
-    v = value.strip()
-    if not v or " " in v:
-        return False
-    try:
-        ipaddress.ip_address(v)
-        return True
-    except ValueError:
-        return bool(IP_OR_HOST_RE.match(v))
+http://aNr3RUwFtsDyGFPmVW3KA5vM:Rosita212@92.38.180.30:8080#@@Freenetvt👈🏻تلگرام🇬🇧
