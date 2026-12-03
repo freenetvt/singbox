@@ -423,7 +423,7 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> list[dict]:
 
 def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
     seen_tags: set[str] = set()
-    reserved = {"PROXY", "AUTO", "DIRECT", "BLOCK", "dns-out"}
+    reserved = {"PROXY", "AUTO", "DIRECT", "BLOCK"}
     unique_proxies: list[dict] = []
 
     for idx, item in enumerate(proxies, start=1):
@@ -491,10 +491,6 @@ def build_config(proxies: list[dict]) -> dict:
             "type": "block",
             "tag": "BLOCK",
         },
-        {
-            "type": "dns",
-            "tag": "dns-out",
-        },
     ]
 
     return {
@@ -530,7 +526,7 @@ def build_config(proxies: list[dict]) -> dict:
                 },
                 {
                     "protocol": "dns",
-                    "outbound": "dns-out",
+                    "action": "hijack-dns",
                 },
                 {
                     "ip_is_private": True,
