@@ -458,14 +458,12 @@ def build_config(proxies: list[dict]) -> dict:
             "inet4_address": "172.19.0.1/30",
             "auto_route": True,
             "strict_route": True,
-            "sniff": True,
         },
         {
             "type": "mixed",
             "tag": "mixed-in",
             "listen": "127.0.0.1",
             "listen_port": 2080,
-            "sniff": True,
         },
     ]
 
@@ -527,6 +525,9 @@ def build_config(proxies: list[dict]) -> dict:
         "outbounds": outbounds,
         "route": {
             "rules": [
+                {
+                    "action": "sniff",
+                },
                 {
                     "protocol": "dns",
                     "outbound": "dns-out",
