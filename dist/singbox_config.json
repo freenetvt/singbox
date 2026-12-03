@@ -82,6 +82,7 @@
       "tag": "انتخابگر دستی",
       "outbounds": [
         "@SiNAVM",
+        "HTTP-JSON-1",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (2)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (3)",
@@ -132,6 +133,7 @@
       "type": "urltest",
       "tag": "@SiNAVM",
       "outbounds": [
+        "HTTP-JSON-1",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (2)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (3)",
@@ -180,6 +182,12 @@
       "url": "http://www.gstatic.com/generate_204",
       "interval": "3m0s",
       "tolerance": 1
+    },
+    {
+      "type": "http",
+      "tag": "HTTP-JSON-1",
+      "server": "1.2.3.4",
+      "server_port": 8080
     },
     {
       "type": "shadowsocks",
