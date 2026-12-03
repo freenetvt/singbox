@@ -1,167 +1,31 @@
 {
   "log": {
-    "level": "info",
-    "timestamp": true
+    "level": "info"
   },
-  "experimental": {
-    "clash_api": {
-      "external_controller": "127.0.0.1:9090",
-      "external_ui": "ui",
-      "secret": "",
-      "external_ui_download_url": "https://gh-proxy.com/https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
-      "external_ui_download_detour": "direct",
-      "default_mode": "rule"
-    },
-    "cache_file": {
-      "enabled": true,
-      "store_fakeip": true,
-      "store_dns": true
-    }
-  },
-  "dns": {
-    "servers": [
-      {
-        "tag": "local",
-        "type": "local"
-      },
-      {
-        "tag": "hosts",
-        "type": "hosts",
-        "predefined": {
-          "dns.alidns.com": [
-            "223.5.5.5",
-            "223.6.6.6"
-          ],
-          "dns.google": [
-            "8.8.8.8",
-            "8.8.4.4"
-          ]
-        }
-      },
-      {
-        "tag": "alidns",
-        "type": "https",
-        "server": "dns.alidns.com",
-        "domain_resolver": "hosts"
-      },
-      {
-        "tag": "ggdns",
-        "type": "https",
-        "server": "dns.google",
-        "domain_resolver": "hosts",
-        "detour": "@Freenetvt"
-      },
-      {
-        "tag": "fakeip",
-        "type": "fakeip",
-        "inet4_range": "198.18.0.0/15",
-        "inet6_range": "fc00::/18"
-      }
-    ],
-    "rules": [
-      {
-        "clash_mode": "direct",
-        "server": "local"
-      },
-      {
-        "clash_mode": "global",
-        "server": "ggdns"
-      },
-      {
-        "query_type": [
-          "A",
-          "AAAA"
-        ],
-        "server": "fakeip"
-      },
-      {
-        "action": "evaluate",
-        "server": "alidns"
-      }
-    ],
-    "final": "ggdns",
-    "strategy": "prefer_ipv4"
-  },
-  "inbounds": [
-    {
-      "tag": "tun-in",
-      "type": "tun",
-      "address": [
-        "172.19.0.0/30",
-        "fdfe:dcba:9876::0/126"
-      ],
-      "stack": "system",
-      "auto_route": true,
-      "strict_route": true,
-      "platform": {
-        "http_proxy": {
-          "enabled": true,
-          "server": "127.0.0.1",
-          "server_port": 7890
-        }
-      }
-    },
-    {
-      "tag": "mixed-in",
-      "type": "mixed",
-      "listen": "127.0.0.1",
-      "listen_port": 7890
-    }
-  ],
   "outbounds": [
     {
       "type": "selector",
-      "tag": "انتخابگر دستی",
+      "tag": "PROXY",
       "outbounds": [
-        "@Freenetvt",
-        "@Freenetvt👈🏻تلگرام📺",
-        "@Freenetvt👈🏻تلگرام🇬🇧",
+        "AUTO",
         "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-1",
-        "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-2"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "@Freenetvm ورود",
-      "outbounds": [
-        "@Freenetvt"
-      ]
-    },
-    {
-      "type": "selector",
-      "tag": "@𝐅𝐫𝐞𝐞𝐧𝐞𝐭𝐯𝐭 کانال تلگرام",
-      "outbounds": [
-        "@Freenetvt"
-      ]
+        "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-15",
+        "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-77",
+        "DIRECT"
+      ],
+      "default": "AUTO"
     },
     {
       "type": "urltest",
-      "tag": "@Freenetvt",
+      "tag": "AUTO",
       "outbounds": [
-        "@Freenetvt👈🏻تلگرام📺",
-        "@Freenetvt👈🏻تلگرام🇬🇧",
         "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-1",
-        "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-2"
+        "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-15",
+        "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-77"
       ],
       "url": "https://www.gstatic.com/generate_204",
-      "interval": "3m0s",
-      "tolerance": 200
-    },
-    {
-      "type": "http",
-      "tag": "@Freenetvt👈🏻تلگرام📺",
-      "server": "92.38.180.30",
-      "server_port": 8080,
-      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
-      "password": "Rosita212"
-    },
-    {
-      "type": "http",
-      "tag": "@Freenetvt👈🏻تلگرام🇬🇧",
-      "server": "91.240.67.12",
-      "server_port": 8080,
-      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
-      "password": "Rosita212"
+      "interval": "10m",
+      "tolerance": 50
     },
     {
       "type": "vmess",
@@ -176,37 +40,44 @@
       }
     },
     {
-      "type": "vmess",
-      "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-2",
-      "server": "170.239.86.176",
-      "server_port": 40708,
-      "uuid": "53005ac8-eed1-4e32-8183-7152e099877a",
-      "security": "auto",
-      "transport": {
-        "type": "ws",
-        "path": "/arki",
-        "max_early_data": 2048,
-        "early_data_header_name": "Sec-WebSocket-Protocol"
+      "type": "shadowsocks",
+      "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-15",
+      "server": "47.245.167.223",
+      "server_port": 443,
+      "method": "2022-blake3-chacha20-poly1305",
+      "password": "8yO3ANWefuuGs1lRKXECQA1FEhxlWFV2ppQMcBaZo5Y="
+    },
+    {
+      "type": "vless",
+      "tag": "🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-77",
+      "server": "154.36.152.216",
+      "server_port": 443,
+      "uuid": "052ad41f-7cf5-4027-b14d-c90f89e46103",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.cloudflare.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "dv37ircK63KvcVZwv3XJiUXvOsiP-dEsZQ3gXDdPmRs",
+          "short_id": "a3f7c2e1b9d4"
+        }
       }
     },
     {
       "type": "direct",
-      "tag": "direct"
+      "tag": "DIRECT"
+    },
+    {
+      "type": "block",
+      "tag": "BLOCK"
     }
   ],
   "route": {
-    "default_domain_resolver": "hosts",
-    "rules": [
-      {
-        "protocol": "dns",
-        "action": "hijack-dns"
-      },
-      {
-        "ip_is_private": true,
-        "outbound": "direct"
-      }
-    ],
-    "final": "انتخابگر دستی",
-    "auto_detect_interface": true
+    "final": "PROXY"
   }
 }
