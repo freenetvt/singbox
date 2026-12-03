@@ -83,6 +83,8 @@
       "outbounds": [
         "@SiNAVM",
         "HTTP-JSON-1",
+        "@Freenetvt👈🏻تلگرام📺",
+        "@@Freenetvt👈🏻تلگرام🇬🇧",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (2)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (3)",
@@ -134,6 +136,8 @@
       "tag": "@SiNAVM",
       "outbounds": [
         "HTTP-JSON-1",
+        "@Freenetvt👈🏻تلگرام📺",
+        "@@Freenetvt👈🏻تلگرام🇬🇧",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (2)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (3)",
@@ -188,6 +192,22 @@
       "tag": "HTTP-JSON-1",
       "server": "1.2.3.4",
       "server_port": 8080
+    },
+    {
+      "type": "http",
+      "tag": "@Freenetvt👈🏻تلگرام📺",
+      "server": "91.240.67.12",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
+    },
+    {
+      "type": "http",
+      "tag": "@@Freenetvt👈🏻تلگرام🇬🇧",
+      "server": "92.38.180.30",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
     },
     {
       "type": "shadowsocks",
