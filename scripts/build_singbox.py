@@ -1,4 +1,6 @@
+import ipaddress
 import json
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -6,6 +8,98 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 PROXIES_JSON_PATH = BASE_DIR / "data" / "proxies.json"
 HTTP_PROXIES_TXT_PATH = BASE_DIR / "data" / "http_proxies.txt"
 OUTPUT_JSON_PATH = BASE_DIR / "dist" / "singbox_config.json"
+
+IPV4_RE = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
+DOMAIN_RE = re.compile(r"\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b")
+PORT_SUFFIX_RE = re.compile(r"[:\s|]+(\d{2,5})\s*$")
+ANY_PORT_RE = re.compile(r"(?<!\d)(\d{2,5})(?!\d)")
+
+
+def _is_valid_ipv4(value: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(value.strip())
+        return addr.version == 4
+    except ValueError:
+        return False
+
+
+def _is_valid_port(value: int) -> bool:
+    return 1 <= value <= 65535
+
+
+def _extract_host_and_port(parts: list[str], raw_line: str) -> tuple[str | None, int | None, int | None]:
+    # حالت استاندارد: parts[0] هاست و parts[1] پورت
+    if len(parts) >= 2:
+        cand_host = parts[0].strip()
+        try:
+            cand_port = int(parts[1].strip())
+        except ValueError:
+            cand_port = None
+        if cand_host and (_is_valid_ipv4(cand_host) or DOMAIN_RE.fullmatch(cand_host)) and cand_port and _is_valid_port(cand_port):
+            return cand_host, cand_port, 1
+
+    # تشخیص هوشمند در ستون‌های جابه‌جا یا ترکیبی (مثل @Freenetvt👍8080 | 92.38.180.30 | ...)
+    host_idx: int | None = None
+    host_val: str | None = None
+
+    for idx, part in enumerate(parts):
+        m_ip = IPV4_RE.search(part)
+        if m_ip and _is_valid_ipv4(m_ip.group(0)):
+            host_idx = idx
+            host_val = m_ip.group(0)
+            break
+
+    if host_val is None:
+        for idx, part in enumerate(parts):
+            m_dom = DOMAIN_RE.search(part)
+            if m_dom:
+                host_idx = idx
+                host_val = m_dom.group(0)
+                break
+
+    if host_val is None:
+        m_ip = IPV4_RE.search(raw_line)
+        if m_ip and _is_valid_ipv4(m_ip.group(0)):
+            host_val = m_ip.group(0)
+
+    port_idx: int | None = None
+    port_val: int | None = None
+
+    for idx, part in enumerate(parts):
+        if idx == host_idx:
+            continue
+        p_str = part.strip()
+        if p_str.isdigit():
+            p_num = int(p_str)
+            if _is_valid_port(p_num):
+                port_idx = idx
+                port_val = p_num
+                break
+
+    if port_val is None:
+        for idx, part in enumerate(parts):
+            m_suf = PORT_SUFFIX_RE.search(part)
+            if m_suf:
+                p_num = int(m_suf.group(1))
+                if _is_valid_port(p_num):
+                    port_idx = idx
+                    port_val = p_num
+                    break
+
+    if port_val is None:
+        for idx, part in enumerate(parts):
+            if idx == host_idx:
+                continue
+            for m_p in ANY_PORT_RE.finditer(part):
+                p_num = int(m_p.group(1))
+                if _is_valid_port(p_num):
+                    port_idx = idx
+                    port_val = p_num
+                    break
+            if port_val is not None:
+                break
+
+    return host_val, port_val, port_idx
 
 
 def parse_http_line(line: str, fallback_tag: str) -> dict | None:
@@ -23,24 +117,39 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
         return outbound
 
     if "|" in line:
-        parts = [p.strip() for p in line.split("|")]
+        parts = [p.strip() for p in line.split("|") if p.strip()]
         if len(parts) < 2:
             return None
-        server = parts[0]
-        try:
-            port = int(parts[1])
-        except ValueError:
-            return None
-        username = parts[2] if len(parts) >= 3 else ""
-        password = parts[3] if len(parts) >= 4 else ""
-        tag = parts[4] if len(parts) >= 5 and parts[4] else fallback_tag
 
-        if not server or not port:
+        server, port, port_idx = _extract_host_and_port(parts, line)
+        if not server or not port or not _is_valid_port(port):
             return None
+
+        remaining = [
+            p for i, p in enumerate(parts)
+            if p != server and i != port_idx
+        ]
+
+        tag = fallback_tag
+        auth_candidates: list[str] = []
+
+        for item in remaining:
+            # اگر آیتم شبیه تگ متنی/ایموجی یا شامل @ یا فضای فارسی باشد
+            has_non_ascii = any(ord(ch) > 127 for ch in item)
+            if has_non_ascii or "@" in item or " " in item:
+                if tag == fallback_tag:
+                    tag = unquote(item).strip()
+                else:
+                    auth_candidates.append(item)
+            else:
+                auth_candidates.append(item)
+
+        username = auth_candidates[0] if len(auth_candidates) >= 1 else ""
+        password = auth_candidates[1] if len(auth_candidates) >= 2 else ""
 
         outbound: dict = {
             "type": "http",
-            "tag": tag,
+            "tag": tag or fallback_tag,
             "server": server,
             "server_port": port,
         }
@@ -48,7 +157,7 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
 
     if line.startswith("http://"):
         parsed = urlparse(line)
-        if not parsed.hostname or not parsed.port:
+        if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
             return None
         tag = unquote(parsed.fragment).strip() or fallback_tag
         outbound = {
@@ -75,7 +184,7 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
         port = int(parts[1].strip())
     except ValueError:
         return None
-    if not server or not port:
+    if not server or not port or not _is_valid_port(port):
         return None
 
     outbound = {
