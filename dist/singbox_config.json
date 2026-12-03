@@ -1,27 +1,61 @@
 {
   "log": {
-    "level": "info"
+    "level": "panic",
+    "timestamp": true
   },
   "dns": {
     "servers": [
       {
-        "tag": "remote-dns",
         "type": "https",
-        "server": "8.8.8.8",
+        "tag": "dns_proxy",
+        "server": "1.1.1.1",
         "server_port": 443,
-        "detour": "PROXY"
+        "path": "/dns-query",
+        "detour": "انتخابگر دستی"
       },
       {
-        "tag": "local-dns",
         "type": "udp",
-        "server": "223.5.5.5",
-        "server_port": 53
+        "tag": "dns_direct",
+        "server": "8.8.8.8"
+      },
+      {
+        "type": "tls",
+        "tag": "dns_google",
+        "server": "8.8.8.8",
+        "detour": "انتخابگر دستی"
       }
     ],
-    "final": "remote-dns",
-    "strategy": "prefer_ipv4"
+    "final": "dns_proxy",
+    "strategy": "ipv4_only",
+    "reverse_mapping": true
+  },
+  "ntp": {
+    "enabled": true,
+    "server": "ir.pool.ntp.org",
+    "server_port": 123,
+    "detour": "direct"
   },
   "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 20122,
+      "udp_fragment": true
+    },
+    {
+      "type": "http",
+      "tag": "http-in",
+      "listen": "127.0.0.1",
+      "listen_port": 8181
+    },
+    {
+      "type": "socks",
+      "tag": "socks-in",
+      "listen": "127.0.0.1",
+      "listen_port": 8080,
+      "udp_fragment": true
+    },
     {
       "type": "tun",
       "tag": "tun-in",
@@ -32,41 +66,22 @@
       "auto_route": true,
       "strict_route": true,
       "stack": "mixed",
+      "mtu": 1400,
       "platform": {
         "http_proxy": {
-          "enabled": true,
+          "enabled": false,
           "server": "127.0.0.1",
-          "server_port": 20219
+          "server_port": 20122
         }
       }
-    },
-    {
-      "type": "mixed",
-      "tag": "mixed-in",
-      "listen": "127.0.0.1",
-      "listen_port": 20219,
-      "udp_fragment": false
-    },
-    {
-      "type": "socks",
-      "tag": "socks-in",
-      "listen": "127.0.0.1",
-      "listen_port": 20220,
-      "udp_fragment": false
-    },
-    {
-      "type": "http",
-      "tag": "http-in",
-      "listen": "127.0.0.1",
-      "listen_port": 20221
     }
   ],
   "outbounds": [
     {
       "type": "selector",
-      "tag": "PROXY",
+      "tag": "انتخابگر دستی",
       "outbounds": [
-        "AUTO",
+        "@SiNAVM",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (2)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (3)",
@@ -110,13 +125,12 @@
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (41)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (42)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (43)",
-        "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (44)",
-        "DIRECT"
+        "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (44)"
       ]
     },
     {
       "type": "urltest",
-      "tag": "AUTO",
+      "tag": "@SiNAVM",
       "outbounds": [
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (2)",
@@ -163,9 +177,9 @@
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (43)",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗𝒕👈 تلگرام🐦‍🔥 (44)"
       ],
-      "url": "https://www.gstatic.com/generate_204",
-      "interval": "10m",
-      "tolerance": 50
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "3m0s",
+      "tolerance": 1
     },
     {
       "type": "shadowsocks",
@@ -565,41 +579,85 @@
     },
     {
       "type": "direct",
-      "tag": "DIRECT"
-    },
-    {
-      "type": "block",
-      "tag": "BLOCK"
+      "tag": "direct"
     }
   ],
   "route": {
-    "default_domain_resolver": "local-dns",
     "rules": [
       {
         "action": "sniff"
       },
       {
-        "protocol": "dns",
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "protocol": "dns"
+          },
+          {
+            "port": 53
+          }
+        ],
         "action": "hijack-dns"
       },
       {
-        "ip_is_private": true,
-        "outbound": "DIRECT"
+        "inbound": "tun-in",
+        "action": "resolve",
+        "strategy": "ipv4_only"
       },
       {
-        "domain_suffix": [
-          ".ir"
+        "clash_mode": "@sinavmbot خرید",
+        "action": "route",
+        "outbound": "انتخابگر دستی"
+      },
+      {
+        "network": "tcp",
+        "port": 853,
+        "action": "reject"
+      },
+      {
+        "network": "udp",
+        "port": 443,
+        "action": "reject"
+      },
+      {
+        "ip_cidr": "10.10.34.0/24",
+        "action": "route",
+        "outbound": "انتخابگر دستی"
+      },
+      {
+        "protocol": "stun",
+        "action": "reject"
+      },
+      {
+        "source_ip_cidr": [
+          "224.0.0.0/3",
+          "ff00::/8"
         ],
-        "outbound": "DIRECT"
+        "ip_cidr": [
+          "224.0.0.0/3",
+          "ff00::/8"
+        ],
+        "action": "reject"
       }
     ],
-    "final": "PROXY",
-    "auto_detect_interface": true
+    "final": "انتخابگر دستی",
+    "auto_detect_interface": true,
+    "default_domain_resolver": "dns_direct"
   },
   "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "cache.db",
+      "cache_id": "sinavm",
+      "store_fakeip": true,
+      "store_dns": true
+    },
     "clash_api": {
       "external_controller": "127.0.0.1:9090",
-      "default_mode": "rule"
+      "default_mode": "@SiNAVM",
+      "access_control_allow_origin": "https://yacd.metacubex.one",
+      "access_control_allow_private_network": true
     }
   }
 }
