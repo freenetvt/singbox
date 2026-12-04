@@ -1,16 +1,13 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" class="dark">
+<html lang="fa" dir="rtl" class="dark bg-[#0b0f19]">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Freenetvt | دریافت کانفیگ هوشمند Sing-box</title>
-    <meta name="theme-color" content="#140912">
-    <meta name="msapplication-navbutton-color" content="#140912">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b0f19">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
@@ -24,411 +21,305 @@
         }
     </script>
     <style>
-        :root {
-            --bg-color: #140912;
-            --bar-color: #180b16;
-            --card-bg: rgba(38, 18, 32, 0.62);
-            --inner-card-bg: rgba(20, 14, 28, 0.72);
-            --border-cherry: rgba(251, 113, 133, 0.58);
-            --border-blue: rgba(56, 189, 248, 0.48);
-            --accent-cherry: #fb7185;
-            --accent-cherry-deep: #e11d48;
-            --accent-blue: #38bdf8;
-            --glow-cherry: rgba(251, 113, 133, 0.34);
-            --glow-blue: rgba(56, 189, 248, 0.28);
-            --accent-green: #22ff77;
-        }
-
         html, body {
-            background-color: var(--bar-color);
-            color: #ffffff;
+            background-color: #0b0f19;
+            color: #f8fafc;
             font-family: 'Vazirmatn', sans-serif;
             overflow-x: hidden;
         }
-
-        body {
-            background-color: var(--bar-color);
-            background-image:
-                radial-gradient(circle at 15% 12%, rgba(251, 113, 133, 0.34) 0%, transparent 48%),
-                radial-gradient(circle at 86% 16%, rgba(56, 189, 248, 0.30) 0%, transparent 48%),
-                radial-gradient(circle at 50% 88%, rgba(225, 29, 72, 0.24) 0%, transparent 58%),
-                linear-gradient(to bottom, rgba(24, 11, 22, 0.78), rgba(20, 9, 18, 0.90));
-            background-attachment: fixed;
-            position: relative;
-        }
-
-        .ambient-bg {
-            position: fixed;
-            inset: 0;
-            z-index: 0;
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        .orb {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(78px);
-            opacity: 0.42;
-            animation: floatOrb 12s ease-in-out infinite alternate;
-        }
-
-        .orb-cherry {
-            width: 300px;
-            height: 300px;
-            background: var(--accent-cherry);
-            top: -70px;
-            right: -60px;
-        }
-
-        .orb-blue {
-            width: 330px;
-            height: 330px;
-            background: var(--accent-blue);
-            bottom: -90px;
-            left: -70px;
-            animation-delay: -5s;
-        }
-
-        @keyframes floatOrb {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(22px, 26px) scale(1.08); }
-        }
-
-        .outer-aura-frame {
-            background: rgba(251, 113, 133, 0.08);
-            border: 1.5px solid var(--border-cherry);
-            border-radius: 28px;
-            padding: 5px;
-            box-shadow:
-                0 15px 40px rgba(0, 0, 0, 0.55),
-                0 0 26px var(--glow-cherry),
-                0 0 18px var(--glow-blue);
-        }
-
         .glass-card {
-            background: var(--card-bg);
-            border: 1.5px solid var(--border-blue);
-            border-radius: 23px;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.14);
+            background: rgba(17, 24, 39, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.65);
         }
-
         .glass-pill {
-            background: var(--inner-card-bg);
-            border: 1px solid rgba(251, 113, 133, 0.35);
-            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: background-color 0.2s ease, border-color 0.2s ease;
         }
-
         .glass-pill:hover {
-            background: rgba(56, 189, 248, 0.18);
-            border-color: var(--accent-blue);
-            box-shadow: 0 0 16px var(--glow-blue);
-            transform: translateY(-2px);
+            background: rgba(14, 165, 233, 0.12);
+            border-color: rgba(14, 165, 233, 0.35);
         }
-
         .text-gradient {
-            background: linear-gradient(90deg, #ffe4e6 0%, var(--accent-cherry) 50%, var(--accent-blue) 100%);
+            background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #818cf8 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
-
-        .panel-header-bar {
-            background: rgba(24, 11, 22, 0.86);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(251, 113, 133, 0.28);
-            box-shadow: 0 4px 20px rgba(20, 9, 18, 0.85);
-        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between selection:bg-rose-500/30 selection:text-rose-100">
+<body class="min-h-screen flex flex-col justify-between bg-[#0b0f19] selection:bg-sky-500/30 selection:text-sky-200">
 
-    <div class="ambient-bg" aria-hidden="true">
-        <div class="orb orb-cherry"></div>
-        <div class="orb orb-blue"></div>
-    </div>
-
-    <header class="w-full panel-header-bar sticky top-0 z-40">
+    <header class="w-full border-b border-white/5 bg-[#0b0f19] sticky top-0 z-40">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <a id="homePanelLink" href="https://freenetvt.github.io/" class="flex items-center gap-3 group">
-                <div class="w-10 h-10 rounded-xl bg-[#261224] border border-rose-400/50 overflow-hidden flex items-center justify-center shadow-[0_0_14px_rgba(251,113,133,0.35)]">
+            <a id="homePanelLink" href="https://freenetvt.github.io/" class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 border border-white/10 overflow-hidden flex items-center justify-center">
                     <img src="./Freenetvt_logo.omg" alt="Freenetvt Logo" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                     <i data-lucide="zap" class="w-5 h-5 text-sky-400 hidden"></i>
                 </div>
                 <div class="flex flex-col">
                     <div class="flex items-center gap-2">
-                        <span class="font-extrabold text-sm sm:text-lg text-white group-hover:text-sky-300 transition-colors">ورود به پنل اصلی</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/40">PANEL</span>
+                        <span class="font-extrabold text-sm sm:text-lg text-white">ورود به صفحه اصلی</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">PRO</span>
                     </div>
-                    <span class="text-[11px] text-[#e2d5de]">Sing-box Smart Configs</span>
+                    <span class="text-[11px] text-slate-400">Sing-box Smart Configs</span>
                 </div>
             </a>
 
-            <nav class="flex items-center gap-2 sm:gap-3">
-                <button onclick="openModal('guideModal')" class="text-xs sm:text-sm text-[#e2d5de] hover:text-sky-300 px-3 py-2 rounded-xl bg-white/5 hover:bg-sky-500/15 border border-white/15 transition-colors flex items-center gap-1.5">
-                    <i data-lucide="book-open" class="w-4 h-4 text-sky-400"></i>
+            <nav class="flex items-center gap-2 sm:gap-4">
+                <button onclick="openModal('guideModal')" class="text-xs sm:text-sm text-slate-300 hover:text-sky-400 px-3 py-2 rounded-xl hover:bg-white/5 transition-colors flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">آموزش اتصال</span>
                 </button>
-                <a href="https://t.me/Freenetvt" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-semibold bg-gradient-to-r from-rose-500/25 to-sky-500/25 hover:from-rose-500/35 hover:to-sky-500/35 text-white border border-rose-400/40 px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-[0_0_14px_rgba(56,189,248,0.2)]">
-                    <i data-lucide="send" class="w-4 h-4 text-sky-300"></i>
+                <a href="https://t.me/Freenetvt" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-medium bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5">
+                    <i data-lucide="send" class="w-4 h-4"></i>
                     <span>کانال تلگرام</span>
                 </a>
             </nav>
         </div>
     </header>
 
-    <main class="relative z-10 flex-grow max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
-        <div class="outer-aura-frame">
-            <section class="glass-card text-center space-y-4 p-6 sm:p-8">
-                <div class="flex justify-center mb-3">
-                    <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-sky-400 overflow-hidden bg-[#261224] flex items-center justify-center shadow-[0_0_25px_rgba(251,113,133,0.4),0_0_18px_rgba(56,189,248,0.35)]">
-                        <img src="./Freenetvt_logo.omg" alt="Freenetvt Logo" class="w-full h-full object-cover" onerror="this.src='https://t.me/i/userpic/320/Freenetvt.jpg'">
-                        <span class="absolute bottom-1 right-1 w-4 h-4 rounded-full bg-[#22ff77] border-2 border-[#180b16] shadow-[0_0_10px_#22ff77]"></span>
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+        <section class="text-center space-y-4 p-6 sm:p-8 rounded-3xl bg-slate-900/60 border border-white/15 shadow-xl">
+            <div class="flex justify-center mb-3">
+                <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-sky-400 overflow-hidden bg-slate-950 flex items-center justify-center">
+                    <img src="./Freenetvt_logo.omg" alt="Freenetvt Logo" class="w-full h-full object-cover" onerror="this.src='https://t.me/i/userpic/320/Freenetvt.jpg'">
+                </div>
+            </div>
+
+            <div class="flex justify-center">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/25 text-sky-400 text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span>اتصال ایمن و سریع • بروزرسانی خودکار</span>
+                </div>
+            </div>
+
+            <h1 class="text-2xl sm:text-4xl font-black text-white leading-snug">
+                نسل جدید کانفیگ‌های هوشمند
+                <span class="text-gradient block sm:inline mt-1 sm:mt-0">Sing-box</span>
+            </h1>
+
+            <p class="text-sm sm:text-base text-slate-400 max-w-xl mx-auto leading-relaxed">
+                دریافت رایگان و آنی اشتراک هوشمند با قابلیت انتخاب خودکار بهترین پینگ، مسیریابی بهینه و دسته‌بندی اختصاصی سرورهای Freenetvt
+            </p>
+
+            <div class="pt-2 flex justify-center">
+                <a id="mainPanelBtn" href="https://freenetvt.github.io/" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm transition-all">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>ورود به پنل اصلی</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="glass-card rounded-3xl p-5 sm:p-8 relative overflow-hidden">
+            <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-500"></div>
+
+            <div id="loadingState" class="py-10 flex flex-col items-center justify-center text-center space-y-4">
+                <div class="w-12 h-12 rounded-full border-4 border-slate-800 border-t-sky-500 animate-spin"></div>
+                <div class="space-y-1">
+                    <h3 class="text-base sm:text-lg font-bold text-white">در حال دریافت کانفیگ اختصاصی شما...</h3>
+                    <p class="text-xs text-slate-400">خواندن لینک از link.txt و بارگذاری فایل singbox_config.json</p>
+                </div>
+            </div>
+
+            <div id="readyState" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span id="configStatusText" class="text-sm font-bold text-emerald-400">کانفیگ آماده و فعال است</span>
+                    </div>
+
+                    <div class="flex p-1 rounded-xl bg-slate-900 border border-white/10 self-start sm:self-auto">
+                        <button id="tabSubBtn" onclick="switchTab('sub')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-white transition-all">
+                            لینک اشتراک (Sub)
+                        </button>
+                        <button id="tabJsonBtn" onclick="switchTab('json')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all">
+                            کد کانفیگ (JSON)
+                        </button>
                     </div>
                 </div>
 
-                <div class="flex justify-center">
-                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/15 border border-rose-400/40 text-rose-100 text-xs font-semibold shadow-[0_0_14px_rgba(251,113,133,0.25)]">
-                        <span class="w-2 h-2 rounded-full bg-[#22ff77]"></span>
-                        <span>اتصال ایمن و سریع • بروزرسانی خودکار</span>
+                <div id="subContent" class="space-y-5">
+                    <div class="space-y-2">
+                        <label class="text-xs font-medium text-slate-300 flex items-center justify-between">
+                            <span>لینک اشتراک هوشمند Sing-box &amp; Hidify (کلیک کنید تا کپی شود):</span>
+                            <span class="text-[11px] text-sky-400">نسخه v1.10+</span>
+                        </label>
+                        <div class="relative flex items-center">
+                            <input id="subUrlInput" type="text" readonly value="./dist/singbox_config.json"
+                                onclick="copySubLink()"
+                                class="w-full bg-slate-950 border border-white/10 hover:border-sky-500/50 rounded-2xl py-3.5 pr-4 pl-12 text-xs sm:text-sm text-sky-300 font-mono text-left cursor-pointer outline-none" dir="ltr">
+                            <button onclick="copySubLink()" title="کپی لینک" class="absolute left-2 p-2 rounded-xl bg-white/5 hover:bg-sky-500/20 text-slate-300 hover:text-sky-400 transition-colors">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button onclick="copySubLink()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="copy-check" class="w-5 h-5"></i>
+                            <span>کپی لینک اشتراک</span>
+                        </button>
+
+                        <a id="directImportBtn" href="sing-box://import-remote-profile?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffreenetvt%2Fsingbox%2Frefs%2Fheads%2Fmain%2Fdist%2Fsingbox_config.json#Freenetvt" class="w-full py-3.5 px-5 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 hover:text-white font-bold text-sm flex items-center justify-center gap-2 transition-all">
+                            <i data-lucide="external-link" class="w-5 h-5"></i>
+                            <span>ایمپورت مستقیم به Sing-box</span>
+                        </a>
+                    </div>
+
+                    <button onclick="downloadJsonFile()" class="w-full py-3 px-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-medium text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="download" class="w-4 h-4 text-sky-400"></i>
+                        <span>دانلود فایل کانفیگ کامل (singbox_config.json)</span>
+                    </button>
                 </div>
 
-                <h1 class="text-2xl sm:text-4xl font-black text-white leading-snug">
-                    نسل جدید کانفیگ‌های هوشمند
-                    <span class="text-gradient block sm:inline mt-1 sm:mt-0">Sing-box</span>
-                </h1>
+                <div id="jsonContent" class="hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-slate-400">محتوای JSON تولیدشده از dist/singbox_config.json:</span>
+                        <button onclick="copyRawJson()" class="text-xs font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 bg-sky-500/10 px-3 py-1.5 rounded-lg border border-sky-500/20">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>کپی کد JSON</span>
+                        </button>
+                    </div>
+                    <pre id="jsonCodePreview" dir="ltr" class="w-full h-60 overflow-auto bg-slate-950 border border-white/10 rounded-2xl p-4 text-xs font-mono text-emerald-300 text-left leading-relaxed"></pre>
+                    <button onclick="downloadJsonFile()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="file-down" class="w-4 h-4"></i>
+                        <span>دانلود مستقیم فایل JSON</span>
+                    </button>
+                </div>
+            </div>
+        </section>
 
-                <p class="text-sm sm:text-base text-[#e2d5de] max-w-xl mx-auto leading-relaxed">
-                    دریافت رایگان و آنی اشتراک هوشمند با قابلیت انتخاب خودکار بهترین پینگ، مسیریابی بهینه و دسته‌بندی اختصاصی سرورهای Freenetvt
+        <section class="rounded-3xl p-6 sm:p-8 bg-slate-900/80 border border-sky-500/25 space-y-6">
+            <div class="space-y-2 text-center sm:text-right">
+                <div class="inline-flex items-center gap-1.5 text-amber-400 text-xs font-bold bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+                    <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+                    <span>دسترسی ویژه کاربران</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-white">سرویس‌های VIP و اختصاصی Freenetvt</h2>
+                <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    با عضویت در کانال و گپ رسمی ما، به کانفیگ‌های روزانه، سرورهای پرسرعت و پشتیبانی مستقیم دسترسی پیدا کنید:
                 </p>
+            </div>
 
-                <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
-                    <a id="mainPanelBtn" href="https://freenetvt.github.io/" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-[#fb7185] via-[#e11d48] to-[#38bdf8] hover:opacity-95 text-white font-bold text-sm border border-white/30 shadow-[0_8px_24px_rgba(251,113,133,0.35)] transition-all">
-                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-                        <span>ورود به پنل مدیریت اصلی</span>
-                    </a>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <a href="https://t.me/Freenetvt" target="_blank" rel="noopener noreferrer" class="py-3.5 px-5 rounded-2xl bg-[#229ED9] hover:bg-[#1e8cc0] text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-all">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>کانال تلگرام Freenetvt</span>
+                </a>
+                <a href="https://t.me/Freenetvtm" target="_blank" rel="noopener noreferrer" class="py-3.5 px-5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-all">
+                    <i data-lucide="messages-square" class="w-4 h-4 text-sky-400"></i>
+                    <span>گپ تلگرامی Freenetvtm</span>
+                </a>
+            </div>
+        </section>
+
+        <section class="glass-card rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="smartphone" class="w-5 h-5 text-sky-400"></i>
+                    <h3 class="text-base font-bold text-white">اپلیکیشن ندارید؟ دانلود کنید:</h3>
                 </div>
-            </section>
-        </div>
+                <span class="text-[11px] text-slate-400">نسخه‌های رسمی و پیشنهادی</span>
+            </div>
 
-        <div class="outer-aura-frame">
-            <section class="glass-card p-5 sm:p-8 relative overflow-hidden">
-                <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#fb7185] via-[#e11d48] to-[#38bdf8]"></div>
-
-                <div id="loadingState" class="py-10 flex flex-col items-center justify-center text-center space-y-4">
-                    <div class="w-12 h-12 rounded-full border-4 border-white/15 border-t-[#fb7185] border-r-[#38bdf8] animate-spin"></div>
-                    <div class="space-y-1">
-                        <h3 class="text-base sm:text-lg font-bold text-white">در حال دریافت کانفیگ اختصاصی شما...</h3>
-                        <p class="text-xs text-[#e2d5de]">خواندن لینک از link.txt و بارگذاری فایل singbox_config.json</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button onclick="openModal('iosModal')" class="glass-pill rounded-2xl p-4 flex items-center justify-between text-right">
+                    <div>
+                        <div class="font-bold text-sm text-white">نسخه iOS (آیفون و آیپد)</div>
+                        <div class="text-xs text-slate-400 mt-0.5">Hidify • Sing-box • Karing</div>
                     </div>
-                </div>
+                    <i data-lucide="chevron-left" class="w-5 h-5 text-slate-500"></i>
+                </button>
 
-                <div id="readyState" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/15 pb-4">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#22ff77] shadow-[0_0_8px_#22ff77]"></span>
-                            <span id="configStatusText" class="text-sm font-bold text-[#7dd3fc]">کانفیگ آماده و فعال است</span>
-                        </div>
-
-                        <div class="flex p-1 rounded-xl bg-[#140912]/80 border border-rose-400/35 self-start sm:self-auto">
-                            <button id="tabSubBtn" onclick="switchTab('sub')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-rose-500 to-sky-500 text-white transition-all">
-                                لینک اشتراک (Sub)
-                            </button>
-                            <button id="tabJsonBtn" onclick="switchTab('json')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#e2d5de] hover:text-white transition-all">
-                                کد کانفیگ (JSON)
-                            </button>
-                        </div>
+                <button onclick="openModal('androidModal')" class="glass-pill rounded-2xl p-4 flex items-center justify-between text-right">
+                    <div>
+                        <div class="font-bold text-sm text-white">نسخه Android (اندروید)</div>
+                        <div class="text-xs text-slate-400 mt-0.5">Hidify • Sing-box</div>
                     </div>
-
-                    <div id="subContent" class="space-y-5">
-                        <div class="space-y-2">
-                            <label class="text-xs font-medium text-[#e2d5de] flex items-center justify-between">
-                                <span>لینک اشتراک هوشمند Sing-box &amp; Hidify (کلیک کنید تا کپی شود):</span>
-                                <span class="text-[11px] text-[#7dd3fc]">نسخه v1.10+</span>
-                            </label>
-                            <div class="relative flex items-center">
-                                <input id="subUrlInput" type="text" readonly value="./dist/singbox_config.json"
-                                    onclick="copySubLink()"
-                                    class="w-full bg-[#140912]/90 border border-rose-400/40 hover:border-sky-400 rounded-2xl py-3.5 pr-4 pl-12 text-xs sm:text-sm text-[#7dd3fc] font-mono text-left cursor-pointer outline-none" dir="ltr">
-                                <button onclick="copySubLink()" title="کپی لینک" class="absolute left-2 p-2 rounded-xl bg-white/10 hover:bg-sky-500/25 text-white hover:text-sky-300 transition-colors">
-                                    <i data-lucide="copy" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <button onclick="copySubLink()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-[#fb7185] to-[#38bdf8] hover:opacity-95 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-[0_6px_20px_rgba(251,113,133,0.3)] transition-all">
-                                <i data-lucide="copy-check" class="w-5 h-5"></i>
-                                <span>کپی لینک اشتراک</span>
-                            </button>
-
-                            <a id="directImportBtn" href="sing-box://import-remote-profile?url=https%3A%2F%2Fraw.githubusercontent.com%2Ffreenetvt%2Fsingbox%2Frefs%2Fheads%2Fmain%2Fdist%2Fsingbox_config.json#Freenetvt" class="w-full py-3.5 px-5 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/45 text-[#7dd3fc] hover:text-white font-bold text-sm flex items-center justify-center gap-2 transition-all">
-                                <i data-lucide="external-link" class="w-5 h-5"></i>
-                                <span>ایمپورت مستقیم به Sing-box</span>
-                            </a>
-                        </div>
-
-                        <button onclick="downloadJsonFile()" class="w-full py-3 px-4 rounded-2xl bg-white/10 hover:bg-rose-500/20 border border-rose-400/35 text-white font-medium text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
-                            <i data-lucide="download" class="w-4 h-4 text-[#fb7185]"></i>
-                            <span>دانلود فایل کانفیگ کامل (singbox_config.json)</span>
-                        </button>
-                    </div>
-
-                    <div id="jsonContent" class="hidden space-y-4">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs text-[#e2d5de]">محتوای JSON تولیدشده از dist/singbox_config.json:</span>
-                            <button onclick="copyRawJson()" class="text-xs font-semibold text-[#7dd3fc] hover:text-white flex items-center gap-1 bg-sky-500/15 px-3 py-1.5 rounded-lg border border-sky-400/35">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                <span>کپی کد JSON</span>
-                            </button>
-                        </div>
-                        <pre id="jsonCodePreview" dir="ltr" class="w-full h-60 overflow-auto bg-[#140912]/90 border border-rose-400/35 rounded-2xl p-4 text-xs font-mono text-[#7dd3fc] text-left leading-relaxed"></pre>
-                        <button onclick="downloadJsonFile()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-[#fb7185] to-[#38bdf8] text-white font-bold text-sm flex items-center justify-center gap-2">
-                            <i data-lucide="file-down" class="w-4 h-4"></i>
-                            <span>دانلود مستقیم فایل JSON</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <div class="outer-aura-frame">
-            <section class="glass-card p-6 sm:p-8 space-y-6">
-                <div class="space-y-2 text-center sm:text-right">
-                    <div class="inline-flex items-center gap-1.5 text-rose-200 text-xs font-bold bg-rose-500/20 border border-rose-400/40 px-3 py-1 rounded-full">
-                        <i data-lucide="crown" class="w-3.5 h-3.5 text-[#fb7185]"></i>
-                        <span>دسترسی ویژه کاربران</span>
-                    </div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-white">سرویس‌های VIP و اختصاصی Freenetvt</h2>
-                    <p class="text-xs sm:text-sm text-[#e2d5de] leading-relaxed">
-                        با عضویت در کانال و گپ رسمی ما، به کانفیگ‌های روزانه، سرورهای پرسرعت و پشتیبانی مستقیم دسترسی پیدا کنید:
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <a href="https://t.me/Freenetvt" target="_blank" rel="noopener noreferrer" class="py-3.5 px-5 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 hover:opacity-95 text-white font-bold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_16px_rgba(56,189,248,0.28)] transition-all">
-                        <i data-lucide="send" class="w-4 h-4"></i>
-                        <span>کانال تلگرام Freenetvt</span>
-                    </a>
-                    <a href="https://t.me/Freenetvtm" target="_blank" rel="noopener noreferrer" class="py-3.5 px-5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-white font-bold text-sm flex items-center justify-center gap-2.5 transition-all">
-                        <i data-lucide="messages-square" class="w-4 h-4 text-[#fb7185]"></i>
-                        <span>گپ تلگرامی Freenetvtm</span>
-                    </a>
-                </div>
-            </section>
-        </div>
-
-        <div class="outer-aura-frame">
-            <section class="glass-card p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <i data-lucide="smartphone" class="w-5 h-5 text-[#38bdf8]"></i>
-                        <h3 class="text-base font-bold text-white">اپلیکیشن ندارید؟ دانلود کنید:</h3>
-                    </div>
-                    <span class="text-[11px] text-[#e2d5de]">نسخه‌های رسمی و پیشنهادی</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <button onclick="openModal('iosModal')" class="glass-pill rounded-2xl p-4 flex items-center justify-between text-right">
-                        <div>
-                            <div class="font-bold text-sm text-white">نسخه iOS (آیفون و آیپد)</div>
-                            <div class="text-xs text-[#7dd3fc] mt-0.5">Hidify • Sing-box • Karing</div>
-                        </div>
-                        <i data-lucide="chevron-left" class="w-5 h-5 text-rose-300"></i>
-                    </button>
-
-                    <button onclick="openModal('androidModal')" class="glass-pill rounded-2xl p-4 flex items-center justify-between text-right">
-                        <div>
-                            <div class="font-bold text-sm text-white">نسخه Android (اندروید)</div>
-                            <div class="text-xs text-[#7dd3fc] mt-0.5">Hidify • Sing-box</div>
-                        </div>
-                        <i data-lucide="chevron-left" class="w-5 h-5 text-rose-300"></i>
-                    </button>
-                </div>
-            </section>
-        </div>
+                    <i data-lucide="chevron-left" class="w-5 h-5 text-slate-500"></i>
+                </button>
+            </div>
+        </section>
     </main>
 
-    <footer class="relative z-10 border-t border-rose-400/25 bg-[#180b16]/90 py-6 px-4 sm:px-6 mt-12">
-        <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#e2d5de]">
-            <div class="flex items-center gap-2 font-medium text-white">
+    <footer class="border-t border-white/5 bg-[#0b0f19] py-6 px-4 sm:px-6 mt-12">
+        <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div class="flex items-center gap-2 font-medium text-slate-300">
                 <span>Design &amp; Config by</span>
-                <a href="https://t.me/Freenetvt" target="_blank" class="text-[#7dd3fc] font-bold hover:underline">Freenetvt</a>
+                <a href="https://t.me/Freenetvt" target="_blank" class="text-sky-400 font-bold hover:underline">Freenetvt</a>
             </div>
             <div class="flex items-center gap-3">
-                <button onclick="openModal('aboutModal')" class="hover:text-[#7dd3fc] transition-colors">درباره ما</button>
-                <span class="text-rose-400/40">|</span>
-                <button onclick="openModal('guideModal')" class="hover:text-[#7dd3fc] transition-colors">آموزش اتصال</button>
-                <span class="text-rose-400/40">|</span>
-                <button onclick="openModal('rulesModal')" class="hover:text-[#7dd3fc] transition-colors">قوانین استفاده</button>
+                <button onclick="openModal('aboutModal')" class="hover:text-white transition-colors">درباره ما</button>
+                <span class="text-slate-700">|</span>
+                <button onclick="openModal('guideModal')" class="hover:text-white transition-colors">آموزش اتصال</button>
+                <span class="text-slate-700">|</span>
+                <button onclick="openModal('rulesModal')" class="hover:text-white transition-colors">قوانین استفاده</button>
             </div>
         </div>
     </footer>
 
     <div id="toastNotification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
-        <div class="bg-gradient-to-r from-[#fb7185] to-[#38bdf8] text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-xl border border-white/30 flex items-center gap-2">
+        <div class="bg-emerald-500 text-slate-950 font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2">
             <i data-lucide="check-circle-2" class="w-5 h-5"></i>
             <span id="toastMessage">لینک اشتراک با موفقیت کپی شد!</span>
         </div>
     </div>
 
-    <div id="modalBackdrop" onclick="closeAllModals()" class="fixed inset-0 bg-[#140912]/80 backdrop-blur-sm z-50 hidden"></div>
+    <div id="modalBackdrop" onclick="closeAllModals()" class="fixed inset-0 bg-black/75 z-50 hidden"></div>
 
-    <div id="iosModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card p-6 z-50 hidden space-y-4">
-        <div class="flex items-center justify-between border-b border-white/15 pb-3">
-            <h3 class="text-base font-bold text-[#7dd3fc]">دانلود کلاینت‌های iOS</h3>
-            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/10 text-white hover:text-rose-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <div id="iosModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card rounded-3xl p-6 z-50 hidden space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <h3 class="text-base font-bold text-white">دانلود کلاینت‌های iOS</h3>
+            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/5 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="space-y-2.5 text-sm">
-            <a href="https://apps.apple.com/us/app/hidify-proxy-vpn/id6504799393" target="_blank" class="block p-3 rounded-2xl bg-white/10 hover:bg-sky-500/20 border border-rose-400/35 font-bold text-white">Hidify</a>
-            <a href="https://apps.apple.com/us/app/sing-box-vt/id6673731168" target="_blank" class="block p-3 rounded-2xl bg-white/10 hover:bg-sky-500/20 border border-rose-400/35 font-bold text-white">Sing-box VT</a>
-            <a href="https://apps.apple.com/us/app/karing/id6472431552" target="_blank" class="block p-3 rounded-2xl bg-white/10 hover:bg-sky-500/20 border border-rose-400/35 font-bold text-white">Karing</a>
+            <a href="https://apps.apple.com/us/app/hidify-proxy-vpn/id6504799393" target="_blank" class="block p-3 rounded-2xl bg-white/5 hover:bg-sky-500/15 border border-white/10 font-bold text-white">Hidify</a>
+            <a href="https://apps.apple.com/us/app/sing-box-vt/id6673731168" target="_blank" class="block p-3 rounded-2xl bg-white/5 hover:bg-sky-500/15 border border-white/10 font-bold text-white">Sing-box VT</a>
+            <a href="https://apps.apple.com/us/app/karing/id6472431552" target="_blank" class="block p-3 rounded-2xl bg-white/5 hover:bg-sky-500/15 border border-white/10 font-bold text-white">Karing</a>
         </div>
     </div>
 
-    <div id="androidModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card p-6 z-50 hidden space-y-4">
-        <div class="flex items-center justify-between border-b border-white/15 pb-3">
-            <h3 class="text-base font-bold text-[#7dd3fc]">دانلود کلاینت‌های Android</h3>
-            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/10 text-white hover:text-rose-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <div id="androidModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card rounded-3xl p-6 z-50 hidden space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <h3 class="text-base font-bold text-white">دانلود کلاینت‌های Android</h3>
+            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/5 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="space-y-2.5 text-sm">
-            <a href="https://github.com/hidify/hidify-app/releases" target="_blank" class="block p-3 rounded-2xl bg-white/10 hover:bg-rose-500/20 border border-sky-400/35 font-bold text-white">Hidify for Android (GitHub)</a>
-            <a href="https://play.google.com/store/apps/details?id=app.hidify.com" target="_blank" class="block p-3 rounded-2xl bg-white/10 hover:bg-rose-500/20 border border-sky-400/35 font-bold text-white">Hidify (Google Play)</a>
-            <a href="https://github.com/SagerNet/sing-box/releases" target="_blank" class="block p-3 rounded-2xl bg-white/10 hover:bg-rose-500/20 border border-sky-400/35 font-bold text-white">Sing-box for Android (GitHub)</a>
+            <a href="https://github.com/hidify/hidify-app/releases" target="_blank" class="block p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/15 border border-white/10 font-bold text-white">Hidify for Android (GitHub)</a>
+            <a href="https://play.google.com/store/apps/details?id=app.hidify.com" target="_blank" class="block p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/15 border border-white/10 font-bold text-white">Hidify (Google Play)</a>
+            <a href="https://github.com/SagerNet/sing-box/releases" target="_blank" class="block p-3 rounded-2xl bg-white/5 hover:bg-emerald-500/15 border border-white/10 font-bold text-white">Sing-box for Android (GitHub)</a>
         </div>
     </div>
 
-    <div id="guideModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-lg glass-card p-6 z-50 hidden space-y-3">
-        <div class="flex items-center justify-between border-b border-white/15 pb-3">
-            <h3 class="text-base font-bold text-[#7dd3fc]">راهنمای سریع اتصال</h3>
-            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/10 text-white hover:text-rose-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <div id="guideModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-lg glass-card rounded-3xl p-6 z-50 hidden space-y-3">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <h3 class="text-base font-bold text-white">راهنمای سریع اتصال</h3>
+            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/5 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
-        <ol class="space-y-2.5 text-xs sm:text-sm text-[#e2d5de] list-decimal list-inside leading-relaxed">
+        <ol class="space-y-2.5 text-xs sm:text-sm text-slate-300 list-decimal list-inside leading-relaxed">
             <li>اپلیکیشن <strong>Hidify</strong> یا <strong>Sing-box</strong> را نصب کنید.</li>
             <li>لینک اشتراک را کپی کنید یا روی <strong>ایمپورت مستقیم به Sing-box</strong> بزنید.</li>
             <li>پروفایل را به‌روزرسانی و متصل شوید.</li>
         </ol>
     </div>
 
-    <div id="aboutModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card p-6 z-50 hidden space-y-3">
-        <div class="flex items-center justify-between border-b border-white/15 pb-3">
-            <h3 class="text-base font-bold text-[#7dd3fc]">درباره Freenetvt</h3>
-            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/10 text-white hover:text-rose-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <div id="aboutModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card rounded-3xl p-6 z-50 hidden space-y-3">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <h3 class="text-base font-bold text-white">درباره Freenetvt</h3>
+            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/5 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
-        <p class="text-xs sm:text-sm text-[#e2d5de] leading-relaxed">
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
             پروژه <strong>Freenetvt</strong> برای ارائه کانفیگ‌های به‌روز Sing-box و Hidify ایجاد شده است.
         </p>
     </div>
 
-    <div id="rulesModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card p-6 z-50 hidden space-y-3">
-        <div class="flex items-center justify-between border-b border-white/15 pb-3">
-            <h3 class="text-base font-bold text-[#7dd3fc]">قوانین استفاده</h3>
-            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/10 text-white hover:text-rose-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+    <div id="rulesModal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-md glass-card rounded-3xl p-6 z-50 hidden space-y-3">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <h3 class="text-base font-bold text-white">قوانین استفاده</h3>
+            <button onclick="closeAllModals()" class="p-1.5 rounded-xl bg-white/5 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
-        <ul class="space-y-2 text-xs sm:text-sm text-[#e2d5de] list-disc list-inside leading-relaxed">
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-300 list-disc list-inside leading-relaxed">
             <li>استفاده صرفاً برای دسترسی ایمن و مجاز به اینترنت است.</li>
             <li>از سوءاستفاده از لینک‌های اشتراک خودداری کنید.</li>
         </ul>
@@ -552,13 +443,13 @@
             const jsonContent = document.getElementById('jsonContent');
 
             if (tab === 'sub') {
-                tabSubBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-rose-500 to-sky-500 text-white transition-all';
-                tabJsonBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#e2d5de] hover:text-white transition-all';
+                tabSubBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-white transition-all';
+                tabJsonBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
                 subContent.classList.remove('hidden');
                 jsonContent.classList.add('hidden');
             } else {
-                tabJsonBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-rose-500 to-sky-500 text-white transition-all';
-                tabSubBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#e2d5de] hover:text-white transition-all';
+                tabJsonBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-white transition-all';
+                tabSubBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all';
                 jsonContent.classList.remove('hidden');
                 subContent.classList.add('hidden');
             }
