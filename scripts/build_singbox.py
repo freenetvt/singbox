@@ -11,17 +11,21 @@ PROXIES_JSON_PATH = DATA_DIR / "proxies.json"
 STRUCTURE_JSON_PATH = BASE_DIR / "structure.json"
 OUTPUT_JSON_PATH = BASE_DIR / "dist" / "singbox_config.json"
 
-BRAND_TAG = "@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏"
-GROUP_TAG = "@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙈"
+MANUAL_SELECTOR_TAG = "انتخابگر دستی"
+GROUP_ENTRY_TAG = "@Freenetvm ورود "
+GROUP_CHANNEL_TAG = "@𝐅𝐫𝐞𝐞𝐧𝐞𝐭𝐯𝐭 کانال تلگرام"
+URLTEST_TAG = "@Freenetvt"
 
-URLTEST_URL = "http://cp.cloudflare.com/generate_204"
-URLTEST_INTERVAL = "5m0s"
-URLTEST_TOLERANCE = 120
+URLTEST_URL = "https://www.gstatic.com/generate_204"
+URLTEST_INTERVAL = "3m0s"
+URLTEST_TOLERANCE = 200
 
 IPV4_RE = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
 DOMAIN_RE = re.compile(r"\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}\b")
 PORT_SUFFIX_RE = re.compile(r"[:\s|]+(\d{2,5})\s*$")
 ANY_PORT_RE = re.compile(r"(?<!\d)(\d{2,5})(?!\d)")
+
+TLS_PORTS = {443, 8443, 2053, 2083, 2087, 2096}
 
 SS_ALLOWED_METHODS = {
     "chacha20-ietf-poly1305",
@@ -30,7 +34,6 @@ SS_ALLOWED_METHODS = {
     "aes-128-gcm",
     "2022-blake3-aes-256-gcm",
     "2022-blake3-aes-128-gcm",
-    "2022-blake3-chacha0-poly1305",
     "2022-blake3-chacha20-poly1305",
 }
 
@@ -47,13 +50,14 @@ def _expand_b64_if_needed(text: str) -> str:
     stripped = text.strip()
     if not stripped:
         return ""
-    if any(k in stripped for k in ("://", "vmess://", "vless://", "trojan://", "ss://", "tuic://", "hysteria2://", "hy2://")):
+    schemes = ("://", "vmess://", "vless://", "trojan://", "ss://", "tuic://", "hysteria2://", "hy2://")
+    if any(k in stripped for k in schemes):
         return stripped
     compact = "".join(stripped.split())
     if len(compact) >= 24 and all(c.isalnum() or c in "+/=-_" for c in compact):
         try:
             decoded = _b64_decode(compact)
-            if any(k in decoded for k in ("://", "vmess://", "vless://", "trojan://", "ss://", "tuic://", "hysteria2://", "hy2://")):
+            if any(k in decoded for k in schemes):
                 return decoded
         except Exception:
             pass
@@ -148,12 +152,22 @@ def _extract_host_and_port(parts: list[str], raw_line: str) -> tuple[str | None,
     return host_val, port_val, port_idx
 
 
-def _build_tls_from_qs(qs: dict[str, list[str]], default_sni: str, force_reality: bool = False) -> dict | None:
-    security = (qs.get("security") or ["none"])[0].lower()
-    sni = (qs.get("sni") or qs.get("peer") or [default_sni])[0].strip()
+def _build_tls_from_qs(
+    qs: dict[str, list[str]],
+    default_sni: str,
+    port: int = 0,
+    force_tls: bool = False,
+    force_reality: bool = False,
+) -> dict | None:
+    security = (qs.get("security") or [""])[0].strip().lower()
+    raw_sni = (qs.get("sni") or qs.get("peer") or [""])[0].strip()
+    sni = raw_sni or default_sni
     alpn_raw = (qs.get("alpn") or [""])[0].strip()
     alpn = [x.strip() for x in alpn_raw.split(",") if x.strip()] if alpn_raw else []
     fp = (qs.get("fp") or ["chrome"])[0].strip() or "chrome"
+
+    if security == "none" and not force_reality:
+        return None
 
     if force_reality or security == "reality":
         pbk = (qs.get("pbk") or [""])[0].strip()
@@ -162,7 +176,7 @@ def _build_tls_from_qs(qs: dict[str, list[str]], default_sni: str, force_reality
         sid = (qs.get("sid") or [""])[0].strip()
         tls_cfg: dict = {
             "enabled": True,
-            "server_name": sni or default_sni,
+            "server_name": sni,
             "utls": {"enabled": True, "fingerprint": fp},
             "reality": {"enabled": True, "public_key": pbk, "short_id": sid},
         }
@@ -170,17 +184,19 @@ def _build_tls_from_qs(qs: dict[str, list[str]], default_sni: str, force_reality
             tls_cfg["alpn"] = alpn
         return tls_cfg
 
-    if security == "tls" or sni:
+    should_enable_tls = force_tls or security == "tls" or (security == "" and port in TLS_PORTS)
+    if should_enable_tls:
         tls_cfg = {
             "enabled": True,
-            "server_name": sni or default_sni,
+            "server_name": sni,
             "insecure": True,
         }
         if alpn:
             tls_cfg["alpn"] = alpn
-        if "fp" in qs:
+        if "fp" in qs or port in TLS_PORTS:
             tls_cfg["utls"] = {"enabled": True, "fingerprint": fp}
         return tls_cfg
+
     return None
 
 
@@ -206,6 +222,13 @@ def _build_transport_from_qs(qs: dict[str, list[str]], net_type: str, default_ho
         if host:
             tr["host"] = [h.strip() for h in host.split(",") if h.strip()]
         return tr
+    if net == "httpupgrade":
+        host = (qs.get("host") or [default_host])[0].strip()
+        path = (qs.get("path") or ["/"])[0].strip() or "/"
+        tr = {"type": "httpupgrade", "path": path}
+        if host:
+            tr["host"] = host
+        return tr
     return None
 
 
@@ -220,6 +243,7 @@ def parse_ss_link(line: str, fallback_tag: str) -> dict | None:
         if unquote(frag).strip():
             tag = unquote(frag).strip()
 
+    body = body.split("?", 1)[0].rstrip("/")
     server = ""
     port = 0
     method = ""
@@ -235,7 +259,6 @@ def parse_ss_link(line: str, fallback_tag: str) -> dict | None:
         if ":" not in userinfo:
             return None
         method, password = userinfo.split(":", 1)
-        hostport = hostport.split("?", 1)[0]
         if ":" not in hostport:
             return None
         server, port_str = hostport.rsplit(":", 1)
@@ -278,21 +301,21 @@ def parse_trojan_link(line: str, fallback_tag: str) -> dict | None:
     parsed = urlparse(raw)
     if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
         return None
+    port = int(parsed.port)
     tag = unquote(parsed.fragment).strip() or fallback_tag
     qs = parse_qs(parsed.query)
     out: dict = {
         "type": "trojan",
         "tag": tag,
         "server": parsed.hostname,
-        "server_port": int(parsed.port),
+        "server_port": port,
         "password": unquote(parsed.username or ""),
     }
-    if str(parsed.port) == "443" or (qs.get("security") or [""])[0].lower() == "tls":
-        tls = _build_tls_from_qs(qs, parsed.hostname)
-        if tls:
-            out["tls"] = tls
+    tls = _build_tls_from_qs(qs, parsed.hostname, port=port, force_tls=True)
+    if tls:
+        out["tls"] = tls
     net_type = (qs.get("type") or [""])[0].lower()
-    if net_type in ("ws", "grpc", "http"):
+    if net_type in ("ws", "grpc", "http", "httpupgrade"):
         tr = _build_transport_from_qs(qs, net_type, parsed.hostname)
         if tr:
             out["transport"] = tr
@@ -306,16 +329,17 @@ def parse_vless_link(line: str, fallback_tag: str) -> dict | None:
     parsed = urlparse(raw)
     if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
         return None
+    port = int(parsed.port)
     tag = unquote(parsed.fragment).strip() or fallback_tag
     qs = parse_qs(parsed.query)
-    security = (qs.get("security") or ["none"])[0].lower()
+    security = (qs.get("security") or [""])[0].strip().lower()
     is_reality = security == "reality"
 
     out: dict = {
         "type": "vless",
         "tag": tag,
         "server": parsed.hostname,
-        "server_port": int(parsed.port),
+        "server_port": port,
         "uuid": unquote(parsed.username or ""),
         "packet_encoding": "xudp",
     }
@@ -323,15 +347,14 @@ def parse_vless_link(line: str, fallback_tag: str) -> dict | None:
     if flow:
         out["flow"] = flow
 
-    if str(parsed.port) == "443" or security in ("tls", "reality"):
-        tls = _build_tls_from_qs(qs, parsed.hostname, force_reality=is_reality)
-        if is_reality and not tls:
-            return None
-        if tls:
-            out["tls"] = tls
+    tls = _build_tls_from_qs(qs, parsed.hostname, port=port, force_reality=is_reality)
+    if is_reality and not tls:
+        return None
+    if tls:
+        out["tls"] = tls
 
     net_type = (qs.get("type") or [""])[0].lower()
-    if net_type in ("ws", "grpc", "http"):
+    if net_type in ("ws", "grpc", "http", "httpupgrade"):
         tr = _build_transport_from_qs(qs, net_type, parsed.hostname)
         if tr:
             out["transport"] = tr
@@ -366,18 +389,19 @@ def parse_vmess_link(line: str, fallback_tag: str) -> dict | None:
         "server_port": port,
         "uuid": str(payload.get("id") or "").strip(),
         "security": security,
-        "alter_id": aid,
     }
-    if str(port) == "443" or str(payload.get("tls") or "").lower() in ("tls", "1", "true"):
+    if aid:
+        out["alter_id"] = aid
+    tls_flag = str(payload.get("tls") or "").strip().lower()
+    if tls_flag in ("tls", "1", "true") or (tls_flag == "" and port in TLS_PORTS):
         sni = str(payload.get("sni") or payload.get("host") or server).strip()
         if sni:
             out["tls"] = {
                 "enabled": True,
                 "server_name": sni,
-                "insecure": True,
             }
     net = str(payload.get("net") or "").lower()
-    if net in ("ws", "grpc", "http"):
+    if net in ("ws", "grpc", "http", "httpupgrade"):
         host = str(payload.get("host") or server).strip()
         path = str(payload.get("path") or "/").strip() or "/"
         if net == "ws":
@@ -392,6 +416,11 @@ def parse_vmess_link(line: str, fallback_tag: str) -> dict | None:
             if host:
                 tr["host"] = [host]
             out["transport"] = tr
+        elif net == "httpupgrade":
+            tr = {"type": "httpupgrade", "path": path}
+            if host:
+                tr["host"] = host
+            out["transport"] = tr
     return out
 
 
@@ -402,13 +431,14 @@ def parse_tuic_link(line: str, fallback_tag: str) -> dict | None:
     parsed = urlparse(raw)
     if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
         return None
+    port = int(parsed.port)
     tag = unquote(parsed.fragment).strip() or fallback_tag
     qs = parse_qs(parsed.query)
     out: dict = {
         "type": "tuic",
         "tag": tag,
         "server": parsed.hostname,
-        "server_port": int(parsed.port),
+        "server_port": port,
         "uuid": unquote(parsed.username or ""),
         "password": unquote(parsed.password or ""),
         "congestion_control": (qs.get("congestion_control") or ["bbr"])[0].strip() or "bbr",
@@ -417,7 +447,7 @@ def parse_tuic_link(line: str, fallback_tag: str) -> dict | None:
         "heartbeat": "10s",
         "network": "tcp",
     }
-    tls = _build_tls_from_qs(qs, parsed.hostname)
+    tls = _build_tls_from_qs(qs, parsed.hostname, port=port, force_tls=True)
     if tls:
         out["tls"] = tls
     return out
@@ -430,13 +460,14 @@ def parse_hy2_link(line: str, fallback_tag: str) -> dict | None:
     parsed = urlparse(raw)
     if not parsed.hostname or not parsed.port or not _is_valid_port(int(parsed.port)):
         return None
+    port = int(parsed.port)
     tag = unquote(parsed.fragment).strip() or fallback_tag
     qs = parse_qs(parsed.query)
     out: dict = {
         "type": "hysteria2",
         "tag": tag,
         "server": parsed.hostname,
-        "server_port": int(parsed.port),
+        "server_port": port,
         "password": unquote(parsed.username or ""),
         "hop_interval": "10s",
     }
@@ -448,7 +479,7 @@ def parse_hy2_link(line: str, fallback_tag: str) -> dict | None:
             "type": obfs_type,
             "password": (qs.get("obfs-password") or [""])[0].strip(),
         }
-    tls = _build_tls_from_qs(qs, parsed.hostname)
+    tls = _build_tls_from_qs(qs, parsed.hostname, port=port, force_tls=True)
     if tls:
         out["tls"] = tls
     return out
@@ -602,7 +633,7 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> tuple[list[dict], int, in
     for txt_path in sorted(data_dir.glob("*.txt")):
         content = _expand_b64_if_needed(txt_path.read_text(encoding="utf-8"))
         for idx, line in enumerate(content.splitlines(), start=1):
-            parsed = parse_any_line(line, f"{BRAND_TAG}-{idx}")
+            parsed = parse_any_line(line, f"🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-{idx}")
             if parsed:
                 proxies.append(parsed)
                 if txt_path.name == "http_proxies.txt" or parsed.get("type") == "http":
@@ -615,14 +646,22 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> tuple[list[dict], int, in
 
 def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
     seen_tags: set[str] = set()
-    reserved = {"انتخابگر دستی", BRAND_TAG, GROUP_TAG, "direct", "DIRECT", "BLOCK"}
+    reserved = {
+        MANUAL_SELECTOR_TAG,
+        GROUP_ENTRY_TAG,
+        GROUP_CHANNEL_TAG,
+        URLTEST_TAG,
+        "direct",
+        "DIRECT",
+        "BLOCK",
+    }
     unique_proxies: list[dict] = []
 
     for idx, item in enumerate(proxies, start=1):
         outbound = dict(item)
-        base_tag = str(outbound.get("tag") or f"{BRAND_TAG}-{idx}").strip()
+        base_tag = str(outbound.get("tag") or f"🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-{idx}").strip()
         if not base_tag or base_tag in reserved:
-            base_tag = f"{BRAND_TAG}-{idx}"
+            base_tag = f"🌐@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏-{idx}"
 
         tag = base_tag
         counter = 2
@@ -639,85 +678,130 @@ def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
 
 def default_structure() -> dict:
     return {
-        "log": {"level": "panic", "timestamp": True},
+        "log": {
+            "level": "info",
+            "timestamp": True,
+        },
+        "experimental": {
+            "clash_api": {
+                "external_controller": "127.0.0.1:9090",
+                "external_ui": "ui",
+                "secret": "",
+                "external_ui_download_url": "https://gh-proxy.com/https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
+                "external_ui_download_detour": "direct",
+                "default_mode": "rule",
+            },
+            "cache_file": {
+                "enabled": True,
+                "store_fakeip": True,
+                "store_dns": True,
+            },
+        },
         "dns": {
             "servers": [
                 {
-                    "type": "https",
-                    "tag": "dns_proxy",
-                    "server": "1.1.1.1",
-                    "server_port": 443,
-                    "path": "/dns-query",
-                    "detour": BRAND_TAG,
+                    "tag": "local",
+                    "type": "local",
                 },
-                {"type": "udp", "tag": "dns_direct", "server": "8.8.8.8"},
-                {"type": "tls", "tag": "dns_google", "server": "8.8.8.8", "detour": BRAND_TAG},
+                {
+                    "tag": "hosts",
+                    "type": "hosts",
+                    "predefined": {
+                        "dns.alidns.com": [
+                            "223.5.5.5",
+                            "223.6.6.6",
+                        ],
+                        "dns.google": [
+                            "8.8.8.8",
+                            "8.8.4.4",
+                        ],
+                    },
+                },
+                {
+                    "tag": "alidns",
+                    "type": "https",
+                    "server": "dns.alidns.com",
+                    "domain_resolver": "hosts",
+                },
+                {
+                    "tag": "ggdns",
+                    "type": "https",
+                    "server": "dns.google",
+                    "domain_resolver": "hosts",
+                    "detour": URLTEST_TAG,
+                },
+                {
+                    "tag": "fakeip",
+                    "type": "fakeip",
+                    "inet4_range": "198.18.0.0/15",
+                    "inet6_range": "fc00::/18",
+                },
             ],
-            "final": "dns_proxy",
-            "strategy": "ipv4_only",
-            "reverse_mapping": True,
+            "rules": [
+                {
+                    "clash_mode": "direct",
+                    "server": "local",
+                },
+                {
+                    "clash_mode": "global",
+                    "server": "ggdns",
+                },
+                {
+                    "query_type": [
+                        "A",
+                        "AAAA",
+                    ],
+                    "server": "fakeip",
+                },
+                {
+                    "action": "evaluate",
+                    "server": "alidns",
+                },
+            ],
+            "final": "ggdns",
+            "strategy": "prefer_ipv4",
         },
-        "ntp": {"enabled": True, "server": "ir.pool.ntp.org", "server_port": 123, "detour": "direct"},
         "inbounds": [
-            {"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": 20122, "udp_fragment": True},
-            {"type": "http", "tag": "http-in", "listen": "127.0.0.1", "listen_port": 8181},
-            {"type": "socks", "tag": "socks-in", "listen": "127.0.0.1", "listen_port": 8080, "udp_fragment": True},
             {
-                "type": "tun",
                 "tag": "tun-in",
-                "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"],
+                "type": "tun",
+                "address": [
+                    "172.19.0.0/30",
+                    "fdfe:dcba:9876::0/126",
+                ],
+                "stack": "system",
                 "auto_route": True,
                 "strict_route": True,
-                "stack": "mixed",
-                "mtu": 1400,
-                "platform": {"http_proxy": {"enabled": False, "server": "127.0.0.1", "server_port": 20122}},
-            },
-        ],
-        "outbounds": [
-            {
-                "type": "urltest",
-                "tag": BRAND_TAG,
-                "outbounds": [],
-                "url": URLTEST_URL,
-                "interval": URLTEST_INTERVAL,
-                "tolerance": URLTEST_TOLERANCE,
+                "platform": {
+                    "http_proxy": {
+                        "enabled": true,
+                        "server": "127.0.0.1",
+                        "server_port": 7890,
+                    }
+                },
             },
             {
-                "type": "selector",
-                "tag": GROUP_TAG,
-                "outbounds": [BRAND_TAG],
+                "tag": "mixed-in",
+                "type": "mixed",
+                "listen": "127.0.0.1",
+                "listen_port": 7890,
             },
-            {"type": "direct", "tag": "direct"},
         ],
+        "outbounds": [],
         "route": {
+            "default_domain_resolver": "hosts",
             "rules": [
-                {"action": "sniff"},
-                {"type": "logical", "mode": "or", "rules": [{"protocol": "dns"}, {"port": 53}], "action": "hijack-dns"},
-                {"inbound": "tun-in", "action": "resolve", "strategy": "ipv4_only"},
-                {"clash_mode": GROUP_TAG, "action": "route", "outbound": GROUP_TAG},
-                {"clash_mode": BRAND_TAG, "action": "route", "outbound": BRAND_TAG},
-                {"network": "tcp", "port": 853, "action": "reject"},
-                {"network": "udp", "port": 443, "action": "reject"},
-                {"ip_cidr": "10.10.34.0/24", "action": "route", "outbound": BRAND_TAG},
-                {"protocol": "stun", "action": "reject"},
                 {
-                    "source_ip_cidr": ["224.0.0.0/3", "ff00::/8"],
-                    "ip_cidr": ["224.0.0.0/3", "ff00::/8"],
-                    "action": "reject",
+                    "protocol": "dns",
+                    "action": "hijack-dns",
+                },
+                {
+                    "ip_is_private": True,
+                    "outbound": "direct",
                 },
             ],
-            "final": BRAND_TAG,
+            "final": MANUAL_SELECTOR_TAG,
             "auto_detect_interface": True,
-            "default_domain_resolver": "dns_direct",
-        },
-        "experimental": {
-            "cache_file": {"enabled": True, "path": "cache.db", "cache_id": "freenetvt", "store_fakeip": True, "store_dns": True},
-            "clash_api": {
-                "external_controller": "127.0.0.1:9090",
-                "default_mode": BRAND_TAG,
-                "access_control_allow_origin": "https://yacd.metacubex.one",
-                "access_control_allow_private_network": True,
-            },
         },
     }
 
@@ -729,31 +813,45 @@ def build_config(proxies: list[dict]) -> dict:
         structure = default_structure()
 
     proxy_tags = [p["tag"] for p in proxies]
+    urltest_targets = proxy_tags if proxy_tags else ["direct"]
 
-    top_urltest = {
+    manual_selector = {
+        "type": "selector",
+        "tag": MANUAL_SELECTOR_TAG,
+        "outbounds": list(dict.fromkeys([URLTEST_TAG, *urltest_targets])),
+    }
+
+    entry_selector = {
+        "type": "selector",
+        "tag": GROUP_ENTRY_TAG,
+        "outbounds": [URLTEST_TAG],
+    }
+
+    channel_selector = {
+        "type": "selector",
+        "tag": GROUP_CHANNEL_TAG,
+        "outbounds": [URLTEST_TAG],
+    }
+
+    auto_urltest = {
         "type": "urltest",
-        "tag": BRAND_TAG,
-        "outbounds": proxy_tags if proxy_tags else ["direct"],
+        "tag": URLTEST_TAG,
+        "outbounds": urltest_targets,
         "url": URLTEST_URL,
         "interval": URLTEST_INTERVAL,
         "tolerance": URLTEST_TOLERANCE,
     }
 
-    second_selector = {
-        "type": "selector",
-        "tag": GROUP_TAG,
-        "outbounds": list(dict.fromkeys([BRAND_TAG, *proxy_tags])) if proxy_tags else [BRAND_TAG, "direct"],
-    }
+    direct_outbound = {"type": "direct", "tag": "direct"}
 
-    outbounds_base = structure.get("outbounds") if isinstance(structure.get("outbounds"), list) else []
-    tail = [
-        item
-        for item in outbounds_base
-        if isinstance(item, dict) and item.get("tag") not in {BRAND_TAG, GROUP_TAG, "direct"}
+    structure["outbounds"] = [
+        manual_selector,
+        entry_selector,
+        channel_selector,
+        auto_urltest,
+        *proxies,
+        direct_outbound,
     ]
-    tail.append({"type": "direct", "tag": "direct"})
-
-    structure["outbounds"] = [top_urltest, second_selector, *proxies, *tail]
     return structure
 
 
