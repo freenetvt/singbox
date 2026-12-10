@@ -198,7 +198,6 @@ def _extract_ovpn_block(content: str, tag_name: str) -> list[str]:
 
 
 def _strip_ignored_ovpn_blocks(content: str) -> str:
-    # بلوک‌های tls-crypt / tls-crypt-v2 / tls-auth را بدون خطا حذف می‌کند تا فیلد ناشناخته وارد sing-box نشود
     cleaned = content
     for ignored_tag in ("tls-crypt", "tls-crypt-v2", "tls-auth"):
         cleaned = re.sub(
@@ -924,11 +923,35 @@ def default_structure() -> dict:
             "server_port": 123,
             "detour": "direct",
         },
+        "inbounds": [
+            {
+                "type": "tun",
+                "tag": "tun-in",
+                "address": ["172.19.0.0/30", "fdfe:dcba:9876::0/126"],
+                "auto_route": True,
+                "strict_route": True,
+                "stack": "system",
+                "platform": {
+                    "http_proxy": {
+                        "enabled": True,
+                        "server": "127.0.0.1",
+                        "server_port": 7890,
+                    }
+                },
+            },
+            {
+                "type": "mixed",
+                "tag": "mixed-in",
+                "listen": "127.0.0.1",
+                "listen_port": 7890,
+            },
+        ],
         "endpoints": [],
         "outbounds": [],
         "route": {
             "default_domain_resolver": "dns_direct",
             "rules": [
+                {"action": "sniff"},
                 {"protocol": "dns", "action": "hijack-dns"},
                 {"ip_is_private": True, "outbound": "direct"},
             ],
@@ -943,6 +966,24 @@ def build_config(proxies: list[dict]) -> dict:
         structure = json.loads(STRUCTURE_JSON_PATH.read_text(encoding="utf-8"))
     else:
         structure = default_structure()
+
+    base = default_structure()
+    for k, v in base.items():
+        if k not in ("endpoints", "outbounds") and k not in structure:
+            structure[k] = v
+
+    if not structure.get("inbounds"):
+        structure["inbounds"] = base["inbounds"]
+
+    route_cfg = structure.get("route")
+    if not isinstance(route_cfg, dict) or not route_cfg:
+        structure["route"] = base["route"]
+    else:
+        route_cfg.setdefault("default_domain_resolver", "dns_direct")
+        if not route_cfg.get("rules"):
+            route_cfg["rules"] = base["route"]["rules"]
+        route_cfg.setdefault("final", MANUAL_SELECTOR_TAG)
+        route_cfg.setdefault("auto_detect_interface", True)
 
     endpoints_list = [p for p in proxies if p.get("type") == "openvpn-client"]
     outbounds_proxies = [p for p in proxies if p.get("type") != "openvpn-client"]
