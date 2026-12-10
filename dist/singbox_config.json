@@ -1,113 +1,55 @@
 {
   "log": {
-    "level": "info",
+    "level": "panic",
     "timestamp": true
-  },
-  "experimental": {
-    "clash_api": {
-      "external_controller": "127.0.0.1:9090",
-      "external_ui": "ui",
-      "secret": "",
-      "external_ui_download_url": "https://gh-proxy.com/https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
-      "external_ui_download_detour": "direct",
-      "default_mode": "rule"
-    },
-    "cache_file": {
-      "enabled": true,
-      "store_fakeip": true,
-      "store_dns": true
-    }
   },
   "dns": {
     "servers": [
       {
-        "tag": "local",
-        "type": "local"
-      },
-      {
-        "tag": "hosts",
-        "type": "hosts",
-        "predefined": {
-          "dns.alidns.com": [
-            "223.5.5.5",
-            "223.6.6.6"
-          ],
-          "dns.google": [
-            "8.8.8.8",
-            "8.8.4.4"
-          ]
-        }
-      },
-      {
-        "tag": "alidns",
         "type": "https",
-        "server": "dns.alidns.com",
-        "domain_resolver": "hosts"
+        "tag": "dns_proxy",
+        "server": "1.1.1.1",
+        "server_port": 443,
+        "path": "/dns-query",
+        "detour": "انتخابگر دستی"
       },
       {
-        "tag": "ggdns",
-        "type": "https",
-        "server": "dns.google",
-        "domain_resolver": "hosts",
-        "detour": "@Freenetvt"
+        "type": "udp",
+        "tag": "dns_direct",
+        "server": "8.8.8.8",
+        "server_port": 53
       },
       {
-        "tag": "fakeip",
-        "type": "fakeip",
-        "inet4_range": "198.18.0.0/15",
-        "inet6_range": "fc00::/18"
+        "type": "tls",
+        "tag": "dns_google",
+        "server": "8.8.8.8",
+        "server_port": 853,
+        "detour": "انتخابگر دستی"
       }
     ],
+    "final": "dns_proxy",
+    "strategy": "ipv4_only",
+    "reverse_mapping": true,
     "rules": [
       {
-        "clash_mode": "direct",
-        "server": "local"
-      },
-      {
-        "clash_mode": "global",
-        "server": "ggdns"
-      },
-      {
-        "query_type": [
-          "A",
-          "AAAA"
+        "domain": [
+          "sinavm.com",
+          "sinavm.net",
+          "stream.meet.google.com",
+          "whoer.net"
         ],
-        "server": "fakeip"
-      },
-      {
-        "action": "evaluate",
-        "server": "alidns"
+        "action": "route",
+        "server": "dns_direct"
       }
-    ],
-    "final": "ggdns",
-    "strategy": "prefer_ipv4"
+    ]
   },
-  "inbounds": [
-    {
-      "tag": "tun-in",
-      "type": "tun",
-      "address": [
-        "172.19.0.0/30",
-        "fdfe:dcba:9876::0/126"
-      ],
-      "stack": "system",
-      "auto_route": true,
-      "strict_route": true,
-      "platform": {
-        "http_proxy": {
-          "enabled": true,
-          "server": "127.0.0.1",
-          "server_port": 7890
-        }
-      }
-    },
-    {
-      "tag": "mixed-in",
-      "type": "mixed",
-      "listen": "127.0.0.1",
-      "listen_port": 7890
-    }
-  ],
+  "ntp": {
+    "enabled": true,
+    "server": "ir.pool.ntp.org",
+    "server_port": 123,
+    "detour": "direct"
+  },
+  "endpoints": [],
   "outbounds": [
     {
       "type": "selector",
@@ -1501,7 +1443,7 @@
     }
   ],
   "route": {
-    "default_domain_resolver": "hosts",
+    "default_domain_resolver": "dns_direct",
     "rules": [
       {
         "protocol": "dns",
