@@ -1,7 +1,22 @@
 {
   "log": {
-    "level": "panic",
+    "level": "info",
     "timestamp": true
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true,
+      "path": "cache.db",
+      "cache_id": "sinavm",
+      "store_fakeip": true,
+      "store_dns": true
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:20123",
+      "secret": "sinavm317a8047fbac2a2f0b4",
+      "default_mode": "@Freenetvt کانال",
+      "access_control_allow_origin": "*"
+    }
   },
   "dns": {
     "servers": [
@@ -43,23 +58,17 @@
       }
     ]
   },
-  "ntp": {
-    "enabled": true,
-    "server": "ir.pool.ntp.org",
-    "server_port": 123,
-    "detour": "direct"
-  },
   "inbounds": [
     {
-      "type": "tun",
       "tag": "tun-in",
+      "type": "tun",
       "address": [
         "172.19.0.0/30",
         "fdfe:dcba:9876::0/126"
       ],
+      "stack": "system",
       "auto_route": true,
       "strict_route": true,
-      "stack": "system",
       "platform": {
         "http_proxy": {
           "enabled": true,
@@ -69,13 +78,12 @@
       }
     },
     {
-      "type": "mixed",
       "tag": "mixed-in",
+      "type": "mixed",
       "listen": "127.0.0.1",
       "listen_port": 7890
     }
   ],
-  "endpoints": [],
   "outbounds": [
     {
       "type": "selector",
@@ -186,14 +194,16 @@
       "type": "selector",
       "tag": "@Freenetvm ورود ",
       "outbounds": [
-        "@Freenetvt"
+        "@Freenetvt",
+        "انتخابگر دستی"
       ]
     },
     {
       "type": "selector",
       "tag": "@𝐅𝐫𝐞𝐞𝐧𝐞𝐭𝐯𝐭 کانال تلگرام",
       "outbounds": [
-        "@Freenetvt"
+        "@Freenetvt",
+        "انتخابگر دستی"
       ]
     },
     {
@@ -301,8 +311,7 @@
       ],
       "url": "https://www.gstatic.com/generate_204",
       "interval": "3m0s",
-      "tolerance": 200,
-      "interrupt_exist_connections": false
+      "tolerance": 200
     },
     {
       "type": "http",
@@ -1469,21 +1478,67 @@
     }
   ],
   "route": {
-    "default_domain_resolver": "dns_direct",
     "rules": [
       {
         "action": "sniff"
       },
       {
-        "protocol": "dns",
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "protocol": "dns"
+          },
+          {
+            "port": 53
+          }
+        ],
         "action": "hijack-dns"
       },
       {
-        "ip_is_private": true,
-        "outbound": "direct"
+        "inbound": "tun-in",
+        "action": "resolve",
+        "strategy": "ipv4_only"
+      },
+      {
+        "clash_mode": "@Freenetvm گروه",
+        "action": "route",
+        "outbound": "انتخابگر دستی"
+      },
+      {
+        "network": "tcp",
+        "port": 853,
+        "action": "reject"
+      },
+      {
+        "network": "udp",
+        "port": 443,
+        "action": "reject"
+      },
+      {
+        "ip_cidr": "10.10.34.0/24",
+        "action": "route",
+        "outbound": "انتخابگر دستی"
+      },
+      {
+        "protocol": "stun",
+        "action": "reject"
+      },
+      {
+        "source_ip_cidr": [
+          "224.0.0.0/3",
+          "ff00::/8"
+        ],
+        "ip_cidr": [
+          "224.0.0.0/3",
+          "ff00::/8"
+        ],
+        "action": "reject"
       }
     ],
     "final": "انتخابگر دستی",
-    "auto_detect_interface": true
+    "auto_detect_interface": true,
+    "override_android_vpn": true,
+    "default_domain_resolver": "dns_direct"
   }
 }
