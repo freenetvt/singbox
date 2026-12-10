@@ -16,6 +16,7 @@ ENTRY_SELECTOR_TAG = "@Freenetvm ورود "
 CHANNEL_SELECTOR_TAG = "@𝐅𝐫𝐞𝐞𝐧𝐞𝐭𝐯𝐭 کانال تلگرام"
 URLTEST_TAG = "@Freenetvt"
 
+PREFIX_TAG = "🇩🇪@Freenetvt"
 BRAND_TAG = "@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙏"
 GROUP_TAG = "@𝙁𝙍𝙀𝙀𝙉𝙀𝙏𝙑𝙈"
 
@@ -603,13 +604,15 @@ def load_text_proxies_from_data_dir(data_dir: Path) -> tuple[list[dict], int, in
     proxies: list[dict] = []
     http_count = 0
     links_count = 0
+    counter = 1
 
     for txt_path in sorted(data_dir.glob("*.txt")):
         content = _expand_b64_if_needed(txt_path.read_text(encoding="utf-8"))
-        for idx, line in enumerate(content.splitlines(), start=1):
-            parsed = parse_any_line(line, f"{BRAND_TAG}-{idx}")
+        for line in content.splitlines():
+            parsed = parse_any_line(line, f"{PREFIX_TAG}-{counter}")
             if parsed:
                 proxies.append(parsed)
+                counter += 1
                 if txt_path.name == "http_proxies.txt" or parsed.get("type") == "http":
                     http_count += 1
                 else:
@@ -635,14 +638,17 @@ def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
 
     for idx, item in enumerate(proxies, start=1):
         outbound = dict(item)
-        base_tag = str(outbound.get("tag") or f"{BRAND_TAG}-{idx}").strip()
+        if outbound.get("type") in ("selector", "urltest", "direct"):
+            continue
+
+        base_tag = str(outbound.get("tag") or f"{PREFIX_TAG}-{idx}").strip()
         if not base_tag or base_tag in reserved:
-            base_tag = f"{BRAND_TAG}-{idx}"
+            base_tag = f"{PREFIX_TAG}-{idx}"
 
         tag = base_tag
         counter = 2
         while tag in seen_tags:
-            tag = f"{base_tag} ({counter})"
+            tag = f"{base_tag}-{counter}"
             counter += 1
 
         seen_tags.add(tag)
@@ -780,6 +786,7 @@ def build_config(proxies: list[dict]) -> dict:
         "url": URLTEST_URL,
         "interval": URLTEST_INTERVAL,
         "tolerance": URLTEST_TOLERANCE,
+        "interrupt_exist_connections": False,
     }
 
     direct_outbound = {"type": "direct", "tag": "direct"}
