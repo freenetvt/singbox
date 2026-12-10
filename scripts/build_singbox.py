@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
+OVPN_DIR = DATA_DIR / "ovpn"
 PROXIES_JSON_PATH = DATA_DIR / "proxies.json"
 STRUCTURE_JSON_PATH = BASE_DIR / "structure.json"
 OUTPUT_JSON_PATH = BASE_DIR / "dist" / "singbox_config.json"
@@ -53,13 +54,37 @@ def _expand_b64_if_needed(text: str) -> str:
     stripped = text.strip()
     if not stripped:
         return ""
-    if any(k in stripped for k in ("://", "vmess://", "vless://", "trojan://", "ss://", "tuic://", "hysteria2://", "hy2://")):
+    if any(
+        k in stripped
+        for k in (
+            "://",
+            "vmess://",
+            "vless://",
+            "trojan://",
+            "ss://",
+            "tuic://",
+            "hysteria2://",
+            "hy2://",
+        )
+    ):
         return stripped
     compact = "".join(stripped.split())
     if len(compact) >= 24 and all(c.isalnum() or c in "+/=-_" for c in compact):
         try:
             decoded = _b64_decode(compact)
-            if any(k in decoded for k in ("://", "vmess://", "vless://", "trojan://", "ss://", "tuic://", "hysteria2://", "hy2://")):
+            if any(
+                k in decoded
+                for k in (
+                    "://",
+                    "vmess://",
+                    "vless://",
+                    "trojan://",
+                    "ss://",
+                    "tuic://",
+                    "hysteria2://",
+                    "hy2://",
+                )
+            ):
                 return decoded
         except Exception:
             pass
@@ -81,7 +106,9 @@ def _looks_like_host(value: str) -> bool:
         return bool(DOMAIN_RE.fullmatch(v))
 
 
-def _extract_host_and_port(parts: list[str], raw_line: str) -> tuple[str | None, int | None, int | None]:
+def _extract_host_and_port(
+    parts: list[str], raw_line: str
+) -> tuple[str | None, int | None, int | None]:
     if len(parts) >= 2:
         cand_host = parts[0].strip().strip("[]")
         try:
@@ -154,7 +181,177 @@ def _extract_host_and_port(parts: list[str], raw_line: str) -> tuple[str | None,
     return host_val, port_val, port_idx
 
 
-def _build_tls_from_qs(qs: dict[str, list[str]], default_sni: str, force_reality: bool = False) -> dict | None:
+def _extract_ovpn_block(content: str, tag_name: str) -> list[str]:
+    pattern = re.compile(
+        rf"<{tag_name}>\s*(.*?)\s*</{tag_name}>", re.DOTALL | re.IGNORECASE
+    )
+    match = pattern.search(content)
+    if not match:
+        return []
+    block_text = match.group(1).strip()
+    if not block_text:
+        return []
+    normalized = "\n".join(
+        line.strip() for line in block_text.splitlines() if line.strip()
+    )
+    return [normalized] if normalized else []
+
+
+def _strip_ignored_ovpn_blocks(content: str) -> str:
+    # بلوک‌های tls-crypt / tls-crypt-v2 / tls-auth را بدون خطا حذف می‌کند تا فیلد ناشناخته وارد sing-box نشود
+    cleaned = content
+    for ignored_tag in ("tls-crypt", "tls-crypt-v2", "tls-auth"):
+        cleaned = re.sub(
+            rf"<{ignored_tag}[^>]*>.*?</{ignored_tag}>",
+            "",
+            cleaned,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+    return cleaned
+
+
+def parse_ovpn_file(ovpn_path: Path, fallback_tag: str) -> dict | None:
+    if not ovpn_path.exists():
+        return None
+    raw = ovpn_path.read_text(encoding="utf-8", errors="ignore")
+    if not raw.strip():
+        return None
+
+    sanitized_raw = _strip_ignored_ovpn_blocks(raw)
+
+    server = ""
+    port = 0
+    network = "tcp"
+    ciphers: list[str] = []
+    auth_method = "SHA256"
+    username = ""
+    password = ""
+    tls_version_min = "1.2"
+
+    for line in sanitized_raw.splitlines():
+        clean = line.strip()
+        if not clean or clean.startswith(("#", ";", "<")):
+            continue
+        tokens = clean.split()
+        directive = tokens[0].lower()
+
+        if directive in ("tls-crypt", "tls-crypt-v2", "tls-auth", "key-direction"):
+            continue
+        elif directive == "remote" and len(tokens) >= 2:
+            cand_server = tokens[1].strip().strip("[]")
+            if _looks_like_host(cand_server):
+                server = cand_server
+            if len(tokens) >= 3 and tokens[2].isdigit():
+                cand_port = int(tokens[2])
+                if _is_valid_port(cand_port):
+                    port = cand_port
+        elif directive == "proto" and len(tokens) >= 2:
+            p = tokens[1].lower()
+            if "udp" in p:
+                network = "udp"
+            elif "tcp" in p:
+                network = "tcp"
+        elif directive in ("cipher", "data-ciphers") and len(tokens) >= 2:
+            cipher_part = " ".join(tokens[1:])
+            parsed_ciphers = [
+                c.strip().upper()
+                for c in re.split(r"[:,\s]+", cipher_part)
+                if c.strip()
+            ]
+            if parsed_ciphers:
+                ciphers = parsed_ciphers
+        elif directive == "auth" and len(tokens) >= 2:
+            auth_method = tokens[1].strip().upper()
+        elif directive == "tls-version-min" and len(tokens) >= 2:
+            tls_version_min = tokens[1].strip()
+
+    auth_file_match = re.search(
+        r"^\s*auth-user-pass\s+(\S+)\s*$", sanitized_raw, re.MULTILINE | re.IGNORECASE
+    )
+    if auth_file_match:
+        auth_candidate = (ovpn_path.parent / auth_file_match.group(1).strip()).resolve()
+        if auth_candidate.exists():
+            cred_lines = [
+                ln.strip()
+                for ln in auth_candidate.read_text(
+                    encoding="utf-8", errors="ignore"
+                ).splitlines()
+                if ln.strip()
+            ]
+            if len(cred_lines) >= 1:
+                username = cred_lines[0]
+            if len(cred_lines) >= 2:
+                password = cred_lines[1]
+
+    if not server or not _is_valid_port(port):
+        return None
+
+    ca_list = _extract_ovpn_block(sanitized_raw, "ca")
+    cert_list = _extract_ovpn_block(sanitized_raw, "cert")
+    key_list = _extract_ovpn_block(sanitized_raw, "key")
+
+    if not ciphers:
+        ciphers = ["AES-256-GCM", "AES-128-GCM", "AES-256-CBC"]
+
+    tls_cfg: dict = {
+        "server_name": "",
+        "server_name_type": "name",
+        "remote_certificate_tls": "server",
+        "version_min": tls_version_min,
+    }
+    if ca_list:
+        tls_cfg["certificate"] = ca_list
+    if cert_list:
+        tls_cfg["client_certificate"] = cert_list
+    if key_list:
+        tls_cfg["client_key"] = key_list
+
+    out: dict = {
+        "type": "openvpn-client",
+        "tag": fallback_tag,
+        "server": server,
+        "server_port": port,
+        "network": network,
+        "mode": "tls",
+    }
+    if username:
+        out["username"] = username
+    if password:
+        out["password"] = password
+
+    out["auth_retry"] = "none"
+    out["tls"] = tls_cfg
+    out["data_ciphers"] = ciphers
+    out["data_ciphers_fallback"] = (
+        "AES-256-CBC" if "AES-256-CBC" in ciphers else ciphers[-1]
+    )
+    out["auth"] = auth_method
+    out["redirect_gateway"] = True
+    out["redirect_gateway_flags"] = ["def1"]
+    out["block_ipv6"] = True
+    out["ping_interval"] = "5s"
+    out["tls_timeout"] = "30s"
+    out["system"] = False
+    out["mtu"] = 1500
+    return out
+
+
+def load_ovpn_files(ovpn_dir: Path, start_index: int = 1) -> list[dict]:
+    if not ovpn_dir.exists() or not ovpn_dir.is_dir():
+        return []
+    endpoints: list[dict] = []
+    idx = start_index
+    for ovpn_path in sorted(ovpn_dir.glob("*.ovpn")):
+        parsed = parse_ovpn_file(ovpn_path, f"{PREFIX_TAG}-{idx}")
+        if parsed:
+            endpoints.append(parsed)
+            idx += 1
+    return endpoints
+
+
+def _build_tls_from_qs(
+    qs: dict[str, list[str]], default_sni: str, force_reality: bool = False
+) -> dict | None:
     security = (qs.get("security") or ["none"])[0].lower()
     sni = (qs.get("sni") or qs.get("peer") or [default_sni])[0].strip()
     alpn_raw = (qs.get("alpn") or [""])[0].strip()
@@ -190,7 +387,9 @@ def _build_tls_from_qs(qs: dict[str, list[str]], default_sni: str, force_reality
     return None
 
 
-def _build_transport_from_qs(qs: dict[str, list[str]], net_type: str, default_host: str) -> dict | None:
+def _build_transport_from_qs(
+    qs: dict[str, list[str]], net_type: str, default_host: str
+) -> dict | None:
     net = net_type.lower()
     if net == "ws":
         host = (qs.get("host") or [default_host])[0].strip()
@@ -476,7 +675,12 @@ def parse_http_line(line: str, fallback_tag: str) -> dict | None:
 
     if line.startswith(("http://", "https://")):
         parsed = urlparse(line)
-        if not parsed.hostname or not _looks_like_host(parsed.hostname) or not parsed.port or not _is_valid_port(int(parsed.port)):
+        if (
+            not parsed.hostname
+            or not _looks_like_host(parsed.hostname)
+            or not parsed.port
+            or not _is_valid_port(int(parsed.port))
+        ):
             return None
         tag = unquote(parsed.fragment).strip() or fallback_tag
         outbound: dict = {
@@ -579,7 +783,15 @@ def _extract_outbound_dicts(obj: object) -> list[dict]:
         if "server" in obj and "type" in obj:
             found.append(obj)
         else:
-            for key in ("outbounds", "proxies", "items", "data", "nodes", "servers"):
+            for key in (
+                "outbounds",
+                "endpoints",
+                "proxies",
+                "items",
+                "data",
+                "nodes",
+                "servers",
+            ):
                 if key in obj:
                     found.extend(_extract_outbound_dicts(obj[key]))
     return found
@@ -598,13 +810,15 @@ def load_json_proxies(path: Path) -> list[dict]:
     return _extract_outbound_dicts(data)
 
 
-def load_text_proxies_from_data_dir(data_dir: Path) -> tuple[list[dict], int, int]:
+def load_text_proxies_from_data_dir(
+    data_dir: Path, start_index: int = 1
+) -> tuple[list[dict], int, int]:
     if not data_dir.exists():
         return [], 0, 0
     proxies: list[dict] = []
     http_count = 0
     links_count = 0
-    counter = 1
+    counter = start_index
 
     for txt_path in sorted(data_dir.glob("*.txt")):
         content = _expand_b64_if_needed(txt_path.read_text(encoding="utf-8"))
@@ -660,88 +874,60 @@ def ensure_unique_tags(proxies: list[dict]) -> list[dict]:
 
 def default_structure() -> dict:
     return {
-        "log": {"level": "info", "timestamp": True},
-        "experimental": {
-            "clash_api": {
-                "external_controller": "127.0.0.1:9090",
-                "external_ui": "ui",
-                "secret": "",
-                "external_ui_download_url": "https://gh-proxy.com/https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
-                "external_ui_download_detour": "direct",
-                "default_mode": "rule",
-            },
-            "cache_file": {
-                "enabled": True,
-                "store_fakeip": True,
-                "store_dns": True,
-            },
+        "log": {
+            "level": "panic",
+            "timestamp": True,
         },
         "dns": {
             "servers": [
-                {"tag": "local", "type": "local"},
                 {
-                    "tag": "hosts",
-                    "type": "hosts",
-                    "predefined": {
-                        "dns.alidns.com": ["223.5.5.5", "223.6.6.6"],
-                        "dns.google": ["8.8.8.8", "8.8.4.4"],
-                    },
-                },
-                {
-                    "tag": "alidns",
                     "type": "https",
-                    "server": "dns.alidns.com",
-                    "domain_resolver": "hosts",
+                    "tag": "dns_proxy",
+                    "server": "1.1.1.1",
+                    "server_port": 443,
+                    "path": "/dns-query",
+                    "detour": MANUAL_SELECTOR_TAG,
                 },
                 {
-                    "tag": "ggdns",
-                    "type": "https",
-                    "server": "dns.google",
-                    "domain_resolver": "hosts",
-                    "detour": URLTEST_TAG,
+                    "type": "udp",
+                    "tag": "dns_direct",
+                    "server": "8.8.8.8",
+                    "server_port": 53,
                 },
                 {
-                    "tag": "fakeip",
-                    "type": "fakeip",
-                    "inet4_range": "198.18.0.0/15",
-                    "inet6_range": "fc00::/18",
+                    "type": "tls",
+                    "tag": "dns_google",
+                    "server": "8.8.8.8",
+                    "server_port": 853,
+                    "detour": MANUAL_SELECTOR_TAG,
                 },
             ],
+            "final": "dns_proxy",
+            "strategy": "ipv4_only",
+            "reverse_mapping": True,
             "rules": [
-                {"clash_mode": "direct", "server": "local"},
-                {"clash_mode": "global", "server": "ggdns"},
-                {"query_type": ["A", "AAAA"], "server": "fakeip"},
-                {"action": "evaluate", "server": "alidns"},
+                {
+                    "domain": [
+                        "sinavm.com",
+                        "sinavm.net",
+                        "stream.meet.google.com",
+                        "whoer.net",
+                    ],
+                    "action": "route",
+                    "server": "dns_direct",
+                }
             ],
-            "final": "ggdns",
-            "strategy": "prefer_ipv4",
         },
-        "inbounds": [
-            {
-                "tag": "tun-in",
-                "type": "tun",
-                "address": ["172.19.0.0/30", "fdfe:dcba:9876::0/126"],
-                "stack": "system",
-                "auto_route": True,
-                "strict_route": True,
-                "platform": {
-                    "http_proxy": {
-                        "enabled": True,
-                        "server": "127.0.0.1",
-                        "server_port": 7890,
-                    }
-                },
-            },
-            {
-                "tag": "mixed-in",
-                "type": "mixed",
-                "listen": "127.0.0.1",
-                "listen_port": 7890,
-            },
-        ],
+        "ntp": {
+            "enabled": True,
+            "server": "ir.pool.ntp.org",
+            "server_port": 123,
+            "detour": "direct",
+        },
+        "endpoints": [],
         "outbounds": [],
         "route": {
-            "default_domain_resolver": "hosts",
+            "default_domain_resolver": "dns_direct",
             "rules": [
                 {"protocol": "dns", "action": "hijack-dns"},
                 {"ip_is_private": True, "outbound": "direct"},
@@ -758,8 +944,13 @@ def build_config(proxies: list[dict]) -> dict:
     else:
         structure = default_structure()
 
-    proxy_tags = [p["tag"] for p in proxies]
-    member_tags = proxy_tags if proxy_tags else ["direct"]
+    endpoints_list = [p for p in proxies if p.get("type") == "openvpn-client"]
+    outbounds_proxies = [p for p in proxies if p.get("type") != "openvpn-client"]
+
+    all_proxy_tags = [p["tag"] for p in endpoints_list] + [
+        p["tag"] for p in outbounds_proxies
+    ]
+    member_tags = all_proxy_tags if all_proxy_tags else ["direct"]
 
     manual_selector = {
         "type": "selector",
@@ -791,21 +982,26 @@ def build_config(proxies: list[dict]) -> dict:
 
     direct_outbound = {"type": "direct", "tag": "direct"}
 
+    structure["endpoints"] = endpoints_list
     structure["outbounds"] = [
         manual_selector,
         entry_selector,
         channel_selector,
         auto_urltest,
-        *proxies,
+        *outbounds_proxies,
         direct_outbound,
     ]
     return structure
 
 
 def main() -> None:
+    ovpn_endpoints = load_ovpn_files(OVPN_DIR, start_index=1)
     json_proxies = load_json_proxies(PROXIES_JSON_PATH)
-    txt_proxies, http_count, links_count = load_text_proxies_from_data_dir(DATA_DIR)
-    combined = ensure_unique_tags(json_proxies + txt_proxies)
+    txt_proxies, http_count, links_count = load_text_proxies_from_data_dir(
+        DATA_DIR,
+        start_index=len(ovpn_endpoints) + 1,
+    )
+    combined = ensure_unique_tags(ovpn_endpoints + json_proxies + txt_proxies)
 
     config = build_config(combined)
     OUTPUT_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -814,8 +1010,9 @@ def main() -> None:
         encoding="utf-8",
     )
     print(
-        f"http_proxies.txt/http: {http_count} | links/txt: {links_count} | "
-        f"proxies.json: {len(json_proxies)} -> Total {len(combined)} proxies written to {OUTPUT_JSON_PATH}"
+        f"ovpn: {len(ovpn_endpoints)} | http_proxies.txt/http: {http_count} | "
+        f"links/txt: {links_count} | proxies.json: {len(json_proxies)} -> "
+        f"Total {len(combined)} proxies written to {OUTPUT_JSON_PATH}"
     )
 
 
