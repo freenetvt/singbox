@@ -91,8 +91,14 @@
       "outbounds": [
         "@Freenetvt",
         "HTTP-JSON-1",
-        "@Freenetvt👈🏻تلگرام📺",
-        "@@Freenetvt👈🏻تلگرام🇬🇧",
+        "Freenetvt 🇩🇲",
+        "Freenetvt 🇹🇷1",
+        "Freenetvt 🇱🇷3",
+        "Freenetvt 🇦🇪",
+        "Freenetvt 🇱🇷2",
+        "Freenetvt 🇵🇹",
+        "@Freenetvt🇹🇷",
+        "@@Freenetv🇬🇧",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗👈telegram - 6",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗👈telegram - 7",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗👈telegram - 8",
@@ -203,8 +209,14 @@
       "tag": "@Freenetvt",
       "outbounds": [
         "HTTP-JSON-1",
-        "@Freenetvt👈🏻تلگرام📺",
-        "@@Freenetvt👈🏻تلگرام🇬🇧",
+        "Freenetvt 🇩🇲",
+        "Freenetvt 🇹🇷1",
+        "Freenetvt 🇱🇷3",
+        "Freenetvt 🇦🇪",
+        "Freenetvt 🇱🇷2",
+        "Freenetvt 🇵🇹",
+        "@Freenetvt🇹🇷",
+        "@@Freenetv🇬🇧",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗👈telegram - 6",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗👈telegram - 7",
         "𝑭𝒓𝒆𝒆𝒏𝒆𝒕𝒗👈telegram - 8",
@@ -305,7 +317,7 @@
     },
     {
       "type": "http",
-      "tag": "@Freenetvt👈🏻تلگرام📺",
+      "tag": "Freenetvt 🇩🇲",
       "server": "91.240.67.12",
       "server_port": 8080,
       "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
@@ -313,7 +325,55 @@
     },
     {
       "type": "http",
-      "tag": "@@Freenetvt👈🏻تلگرام🇬🇧",
+      "tag": "Freenetvt 🇹🇷1",
+      "server": "92.38.180.30",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
+    },
+    {
+      "type": "http",
+      "tag": "Freenetvt 🇱🇷3",
+      "server": "185.152.67.132",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
+    },
+    {
+      "type": "http",
+      "tag": "Freenetvt 🇦🇪",
+      "server": "45.9.249.59",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
+    },
+    {
+      "type": "http",
+      "tag": "Freenetvt 🇱🇷2",
+      "server": "45.130.86.3",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
+    },
+    {
+      "type": "http",
+      "tag": "Freenetvt 🇵🇹",
+      "server": "190.60.16.28",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
+    },
+    {
+      "type": "http",
+      "tag": "@Freenetvt🇹🇷",
+      "server": "91.240.67.12",
+      "server_port": 8080,
+      "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
+      "password": "Rosita212"
+    },
+    {
+      "type": "http",
+      "tag": "@@Freenetv🇬🇧",
       "server": "92.38.180.30",
       "server_port": 8080,
       "username": "aNr3RUwFtsDyGFPmVW3KA5vM",
