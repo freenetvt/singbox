@@ -656,59 +656,59 @@ def default_structure() -> dict:
     return {
         "log": {"level": "info", "timestamp": True},
         "experimental": {
+            "clash_api": {
+                "external_controller": "127.0.0.1:9090",
+                "external_ui": "ui",
+                "secret": "",
+                "external_ui_download_url": "https://gh-proxy.com/https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
+                "external_ui_download_detour": "direct",
+                "default_mode": "rule",
+            },
             "cache_file": {
                 "enabled": True,
-                "path": "cache.db",
-                "cache_id": "sinavm",
                 "store_fakeip": True,
                 "store_dns": True,
-            },
-            "clash_api": {
-                "external_controller": "127.0.0.1:20123",
-                "secret": "sinavm317a8047fbac2a2f0b4",
-                "default_mode": "@Freenetvt کانال",
-                "access_control_allow_origin": "*",
             },
         },
         "dns": {
             "servers": [
+                {"tag": "local", "type": "local"},
                 {
+                    "tag": "hosts",
+                    "type": "hosts",
+                    "predefined": {
+                        "dns.alidns.com": ["223.5.5.5", "223.6.6.6"],
+                        "dns.google": ["8.8.8.8", "8.8.4.4"],
+                    },
+                },
+                {
+                    "tag": "alidns",
                     "type": "https",
-                    "tag": "dns_proxy",
-                    "server": "1.1.1.1",
-                    "server_port": 443,
-                    "path": "/dns-query",
-                    "detour": MANUAL_SELECTOR_TAG,
+                    "server": "dns.alidns.com",
+                    "domain_resolver": "hosts",
                 },
                 {
-                    "type": "udp",
-                    "tag": "dns_direct",
-                    "server": "8.8.8.8",
-                    "server_port": 53,
+                    "tag": "ggdns",
+                    "type": "https",
+                    "server": "dns.google",
+                    "domain_resolver": "hosts",
+                    "detour": URLTEST_TAG,
                 },
                 {
-                    "type": "tls",
-                    "tag": "dns_google",
-                    "server": "8.8.8.8",
-                    "server_port": 853,
-                    "detour": MANUAL_SELECTOR_TAG,
+                    "tag": "fakeip",
+                    "type": "fakeip",
+                    "inet4_range": "198.18.0.0/15",
+                    "inet6_range": "fc00::/18",
                 },
             ],
-            "final": "dns_proxy",
-            "strategy": "ipv4_only",
-            "reverse_mapping": True,
             "rules": [
-                {
-                    "domain": [
-                        "sinavm.com",
-                        "sinavm.net",
-                        "stream.meet.google.com",
-                        "whoer.net",
-                    ],
-                    "action": "route",
-                    "server": "dns_direct",
-                }
+                {"clash_mode": "direct", "server": "local"},
+                {"clash_mode": "global", "server": "ggdns"},
+                {"query_type": ["A", "AAAA"], "server": "fakeip"},
+                {"action": "evaluate", "server": "alidns"},
             ],
+            "final": "ggdns",
+            "strategy": "prefer_ipv4",
         },
         "inbounds": [
             {
@@ -735,68 +735,13 @@ def default_structure() -> dict:
         ],
         "outbounds": [],
         "route": {
+            "default_domain_resolver": "hosts",
             "rules": [
-                {
-                    "action": "sniff",
-                },
-                {
-                    "type": "logical",
-                    "mode": "or",
-                    "rules": [
-                        {
-                            "protocol": "dns",
-                        },
-                        {
-                            "port": 53,
-                        },
-                    ],
-                    "action": "hijack-dns",
-                },
-                {
-                    "inbound": "tun-in",
-                    "action": "resolve",
-                    "strategy": "ipv4_only",
-                },
-                {
-                    "clash_mode": "@Freenetvm گروه",
-                    "action": "route",
-                    "outbound": MANUAL_SELECTOR_TAG,
-                },
-                {
-                    "network": "tcp",
-                    "port": 853,
-                    "action": "reject",
-                },
-                {
-                    "network": "udp",
-                    "port": 443,
-                    "action": "reject",
-                },
-                {
-                    "ip_cidr": "10.10.34.0/24",
-                    "action": "route",
-                    "outbound": MANUAL_SELECTOR_TAG,
-                },
-                {
-                    "protocol": "stun",
-                    "action": "reject",
-                },
-                {
-                    "source_ip_cidr": [
-                        "224.0.0.0/3",
-                        "ff00::/8",
-                    ],
-                    "ip_cidr": [
-                        "224.0.0.0/3",
-                        "ff00::/8",
-                    ],
-                    "action": "reject",
-                },
+                {"protocol": "dns", "action": "hijack-dns"},
+                {"ip_is_private": True, "outbound": "direct"},
             ],
             "final": MANUAL_SELECTOR_TAG,
             "auto_detect_interface": True,
-            "override_android_vpn": True,
-            "default_domain_resolver": "dns_direct",
         },
     }
 
@@ -819,13 +764,13 @@ def build_config(proxies: list[dict]) -> dict:
     entry_selector = {
         "type": "selector",
         "tag": ENTRY_SELECTOR_TAG,
-        "outbounds": [URLTEST_TAG, MANUAL_SELECTOR_TAG],
+        "outbounds": [URLTEST_TAG],
     }
 
     channel_selector = {
         "type": "selector",
         "tag": CHANNEL_SELECTOR_TAG,
-        "outbounds": [URLTEST_TAG, MANUAL_SELECTOR_TAG],
+        "outbounds": [URLTEST_TAG],
     }
 
     auto_urltest = {
