@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="120" viewBox="0 0 260 120">
+  <defs>
+    <linearGradient id="scopeBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+    </linearGradient>
+    <linearGradient id="tubeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- خط افق -->
+  <line x1="25" y1="104" x2="235" y2="104" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- سه‌پایه تلسکوپ -->
+  <line x1="105" y1="74" x2="76" y2="104" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="105" y1="74" x2="105" y2="104" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="105" y1="74" x2="134" y2="104" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- بدنه تلسکوپ و پرتو دید متحرک -->
+  <g>
+    <animateTransform
+      attributeName="transform"
+      type="rotate"
+      values="-11 105 66; 9 105 66; -11 105 66"
+      dur="4.4s"
+      repeatCount="indefinite"/>
+    <polygon points="145,56 238,24 238,88 145,68" fill="url(#scopeBeam)"/>
+    <polygon points="56,58 142,46 145,70 56,72" fill="url(#tubeGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+    <rect x="142" y="44" width="11" height="28" rx="2.5" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="1"/>
+    <circle cx="105" cy="66" r="4.5" fill="#e2e8f0"/>
+  </g>
+
+  <!-- نقاط هدف / سرور -->
+  <circle cx="205" cy="36" r="3" fill="#38bdf8">
+    <animate attributeName="opacity" values="0.25;1;0.25" dur="2.1s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="215" cy="74" r="2.5" fill="#34d399">
+    <animate attributeName="opacity" values="1;0.25;1" dur="2.5s" repeatCount="indefinite"/>
+  </circle>
+</svg>
